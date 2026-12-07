@@ -2,7 +2,7 @@
 
 Two open-source tools for websites built with AI.
 
-- **`startup-site-design`** is a skill for coding agents that makes landing pages which do not look generated. Site: SITE_URL
+- **`startup-site-design`** is a skill for coding agents that makes landing pages which do not look generated. Site: https://startup-site-design.pages.dev
 - **hillclimb** is a small self-hosted server that tests AI-written copy on live traffic and keeps what converts.
 
 ## startup-site-design

@@ -19,6 +19,19 @@ The whole first screen is moving footage of the real thing, with the company's c
 3. **Full-width pictures** with a centred 48px heading over them, alternating with white sections that explain how it is built in steps.
 4. **Contact**: a centred heading over a dark picture, a form with underlined fields, and a navy footer in 14px capitals.
 
+## Pictures below the first screen
+
+- A small looping drawing made of points beside each number.
+- The subject alone on white, lit like a product photograph (`matte`), turning slowly.
+- The subject on a dark glossy floor (`matte` with `dark: true`), from a low angle.
+- Before the contact section, a second full-width scene: another angle, another time of day (change `sun`, `sky` and `page`).
+
+## Motion
+
+- The scene is the motion. Nothing arrives on load or on scroll.
+- Every transition is 0.2 seconds, ease. The button darkens on hover.
+- A before-and-after picture with a handle the visitor drags is the one interactive piece.
+
 ## What makes it finished
 
 - One typeface, weights 400 and 500 (600 for the figures in the numbers grid only), with capitals doing the work of a second voice.

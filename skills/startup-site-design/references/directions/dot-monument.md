@@ -20,6 +20,13 @@ Only a footer: four columns of 12px links under 12px weight 600 headings, on whi
 
 If the main ask is not the box's own button ("Talk to us", "Request access"), it is the pill in the nav and one underlined phrase in the small text under the box. Do not add a section for it.
 
+## Motion
+
+- The monument fades in over a quarter of a second. Nothing else arrives.
+- The placeholder types itself through real examples with a blinking caret (`typeInto()` in `assets/motion.js`), and stops when the visitor types.
+- The send button sits at half strength until there is text in the box.
+- Hover changes colour only, in 150ms.
+
 ## What makes it finished
 
 - Restraint. One headline, one control, one box. No section explains the product; the box does.

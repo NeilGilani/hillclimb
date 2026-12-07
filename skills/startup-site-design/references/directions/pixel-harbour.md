@@ -21,6 +21,21 @@ A developer tool presented as a small pixel-art world on one deep colour, with a
 3. **Blog row**, three cards with picture, date, title.
 4. **Closing ask**, then a footer in the darkest tone (`#083f23`) with four link columns.
 
+## Pictures below the first screen
+
+- A pixel icon about 48px for each of the three steps, drawn from the scene's own cast (the figure, the key, a tick).
+- A pixel icon on every tile.
+- One small looping diagram that shows the product's path step by step, each stage lighting in turn.
+- At the closing ask, the scene again: closer, or later at night, or from the other side.
+
+## Motion
+
+- Nothing arrives on load. The page is simply there.
+- The scene moves in steps, not glides: stars blink, water shifts, one product detail moves.
+- The nav is see-through at the top and becomes the solid page colour once you scroll.
+- Hover changes colour or fill only, in 150ms.
+- One diagram loops on a 3.2 second cycle, linear, lighting its stages one after another. A block cursor blinks every 2 seconds.
+
 ## What makes it finished
 
 - No radius and no shadow anywhere. Every block is a flat rectangle.

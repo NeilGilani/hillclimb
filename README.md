@@ -17,8 +17,10 @@ It carries seven complete design directions, each measured from a site picked by
 
 - the method, in six steps (`SKILL.md`)
 - seven directions with the first screen measured (positions, type sizes, weights, radii), the page outline and what makes each one finished (`references/directions/`)
-- tested code to make the pictures: live rendered 3D for glass forms, product shots and open sea (`assets/gl.js`); lit forms printed as dots, squares, dither, engraving lines or characters (`assets/tone.js`); hairline drawings (`assets/line.js`); two-ink print; pixel scenes (`references/worlds/`)
+- tested code to make the pictures: live rendered 3D with painted surfaces, sun and sky light, reflections and a film-like grade, for glass forms, product shots and open sea (`assets/gl.js`); lit forms printed as dots, squares, dither, engraving lines or characters (`assets/tone.js`); hairline drawings (`assets/line.js`); two-ink print; pixel scenes (`references/worlds/`)
 - how to choose between the seven (`references/examples.md`)
+- for each direction, the pictures every section needs and the motion measured from the real site (`assets/motion.js`)
+- how to write the words so they sound like a person, and `scripts/copy.py`, which prints a page's words in reading order and flags the phrases that sound generated (`references/copy.md`)
 - a clean-up pass: a list of 801 stock parts (`references/slop-patterns.md`) and `scripts/slop.py`, which opens any page, a file or a live URL, and reports which of 51 of them are on it
 - `scripts/render.py`, which screenshots a page at desktop and phone width so the agent can look at what it made
 

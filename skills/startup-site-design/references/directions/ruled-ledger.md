@@ -20,6 +20,23 @@ A white page ruled with hairlines like an accounts book, square buttons, one fla
 2. **Four tiles** in unequal widths, two rows (613 and 411px, then 411 and 613px), 16px gaps, no radius: light grey `#f4f5f4`, near-black `#111311`, light grey, pale accent tint `#e2f3e9`. Each: a heading at 26px, two lines of 16px grey text, and a real small thing (a ruled table of three rows, a two-row status list in monospace, a bar of small squares filling up).
 3. **Pricing** as a ruled table, **one code block** for the quick start, a closing headline at 60px with the two buttons, a near-black footer.
 
+## Pictures below the first screen
+
+There are no illustrations. Every tile holds a small working thing instead:
+
+- a ruled table of three or four real-looking rows;
+- a status list in monospace (a code, a name, a time);
+- a bar made of small squares that fills as you watch;
+- at most one hairline diagram on the whole page.
+
+## Motion
+
+- Nothing arrives on load. The page is still except for the product.
+- The product panel is alive: a new row arrives at the top of the table every second or two (`liveRows()` in `assets/motion.js`), and the figures above it tick with it.
+- One word in the headline may change every few seconds, the old one tipping out and the new one in (`cycle()`), if the product serves several kinds of user.
+- Small squares light one after another, 140ms each.
+- Hover changes colour only, in 150ms. The nav stays fixed with the page blurred behind it.
+
 ## What makes it finished
 
 - Radius is 0 on everything outside the product panel. Inside it, 6px.

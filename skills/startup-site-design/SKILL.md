@@ -19,10 +19,13 @@ No two look alike, and none could be averaged with another. So this skill does n
 | `references/directions/*.md` | One file per direction: the first screen with measurements, the page outline, what makes it finished, how to make its picture. Read the one you chose, closely. |
 | `references/worlds.md`, `references/worlds/*.md` | The picture techniques, with code: rendered 3D, tone prints, line drawings, two-ink print, pixel scenes, real material. Read the one your direction names. |
 | `assets/gl.js`, `assets/tone.js`, `assets/line.js` | Tested drawing code to copy into the page. |
+| `assets/motion.js` | The few kinds of motion the reference sites use. |
+| `references/copy.md` | How to write the words so they sound like a person, and what gives generated copy away. Read before writing any. |
 | `assets/sampler.html` | One small sample of each 2D technique. Render it to see them. |
 | `references/slop-patterns.md` | 801 stock parts in 16 groups, for the clean-up pass. |
 | `scripts/slop.py` | Finds 51 of the most visual stock parts on the rendered page. |
 | `scripts/render.py` | Screenshots the page at desktop and phone width. |
+| `scripts/copy.py` | Prints the page's words in reading order and flags the ones that sound generated. |
 
 Run scripts with `python3 <skill folder>/scripts/<name>.py`. They need the `playwright` package and Chrome or Chromium, and say what to do without them.
 
@@ -48,15 +51,16 @@ Put the product in the first screen as a thing that works, in the place the dire
 
 Each direction names its technique. Read that file in `references/worlds/` and copy the code from `assets/`. The picture is the part people judge, so give it most of your time: render, look, move the camera, add the details, render again.
 
-If the user has real footage, photographs or product screens, use them. Do not fake photography or 3D with CSS gradients and blurs; `assets/gl.js` renders real three-dimensional scenes when a direction needs one.
+If the user has real footage, photographs or product screens, use them. Do not fake photography or 3D with CSS gradients and blurs; `assets/gl.js` renders real three-dimensional scenes when a direction needs one. A rendered subject must be painted (`paint`), have its small parts and sit in real light: a grey shape is a model, not a picture. `references/worlds/render.md` lists what makes one read as real.
 
 ### 4. Build the rest of the page from the direction's outline
 
-- Follow the outline in the direction file, in its order, with its type sizes and tile shapes. Build the first two or three parts of it, not all: aim for three screens at desktop width unless the direction is shorter (dot monument is under two, one screen is one).
-- Carry the picture technique through: the small pictures, the charts and the section edges are made the same way as the hero.
+- Follow the outline in the direction file, in its order, with its type sizes and tile shapes. Build the first two or three parts of it, not all: aim for three to four screens at desktop width unless the direction is shorter (dot monument is under two, one screen is one).
+- Every section below the hero has a made picture or a working thing in it. The direction file lists them under "Pictures below the first screen": make each one, in the hero's technique. A section of headings and paragraphs alone is not finished, and this is where pages built with this skill have been weakest.
+- Add the direction's motion, and only that. Each direction file has a "Motion" part measured from the real site; `assets/motion.js` has the code. Most of these sites move very little: one thing that loops or responds, hovers of 150ms, and nothing sliding in as you scroll unless the direction says so.
 - Every tile holds something real: a table, a figure, a few lines of code or output, a small picture. One thing on the page should respond to the visitor; if the direction has nothing below the hero, that is the thing in the first screen.
 - Do not stack the same row down the page (icon, heading and paragraph beside a tile, five times). That is a documentation layout.
-- Copy says what the product is in the buyer's words. No invented customers, logos, quotes or statistics. Where a fact is missing put `[PLACEHOLDER: what belongs here]` in a `<mark>` and list them at hand-over. Colour the mark with the accent, or with the text colour on a pale tint where the direction has no accent or the accent would not be readable there. Invented rows in a demo table get one placeholder for the table, not one per row. A fact that is planned but not true yet counts as missing.
+- Write the words last and write them like a person (`references/copy.md`): start from the user's own phrasing, say facts only this product can say, keep sentences short and uneven, and leave out every word a founder would not say aloud. No invented customers, logos, quotes or statistics. Where a fact is missing put `[PLACEHOLDER: what belongs here]` in a `<mark>` and list them at hand-over. Colour the mark with the accent, or with the text colour on a pale tint where the direction has no accent or the accent would not be readable there. Invented rows in a demo table get one placeholder for the table, not one per row. A fact that is planned but not true yet counts as missing.
 - Keep what makes it work: labelled inputs, visible focus, readable contrast, a real phone layout, a text description of every picture.
 
 Work in the project's stack; with no project, one HTML file with its own CSS and script.
@@ -65,18 +69,23 @@ Work in the project's stack; with no project, one HTML file with its own CSS and
 
 ```bash
 python3 scripts/slop.py page.html
+python3 scripts/copy.py page.html
 python3 scripts/render.py page.html
 ```
 
 `slop.py` lists stock parts on the page. The reference sites show 8 to 16 of the 51; aim under 10 and remove the ones your direction does not use. The count only tells you what to remove. It does not tell you the page is good.
 
-Hits that come from a direction can stay: a dark band, muted grey text, a fixed or sticky nav, tight tracking, mono or small-capital labels, hairline rules, pills and a soft button shadow in the one-screen and glass-form directions, the pale wash in glass-form, oversized type in pixel harbour and footage, unequal tiles.
+Hits that come from a direction can stay: a dark band, muted grey text, a fixed or sticky nav, tight tracking, mono or small-capital labels, hairline rules, pills and a soft button shadow in the one-screen and glass-form directions, the pale wash and the small coloured dot on a pill in glass-form, oversized type in pixel harbour and footage, unequal tiles.
+
+`copy.py` prints the words on the page in reading order and flags the ones that sound generated. Rewrite each flagged sentence from its fact (a synonym does not fix it), then read the whole printout aloud and change every line you would not say to a person.
 
 `render.py` writes a `.first.png` for each width (the first screen as a visitor gets it) and then the page in slices. Open every one. Put the desktop `.first.png` beside the measurements in the direction file and check them one by one: nav height, headline size and position, button height, where the picture starts. Then ask:
 - Would the company's founders be glad to be mistaken for the reference site?
 - Is the picture this product's, or a sphere, a globe, some hills, a blob?
 - Is anything bolder, bigger, rounder or more boxed than the direction says?
 - Does the product thing in the first screen work?
+- Does every section below it have a made picture or a working thing?
+- Does anything move that the direction does not ask for? Does the one thing that should move, move?
 - On the phone: does the picture still read, does anything collide?
 
 Fix and render again. Expect four or more rounds. The gap between a good page and these sites is usually closed in the last two.

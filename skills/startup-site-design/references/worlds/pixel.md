@@ -1,6 +1,8 @@
-# Making the image world in code
+# Pixel scene
 
-Techniques that can be drawn from scratch on a `<canvas>` and hold up beside the reference sites. All of them work the same way: draw on a canvas that is a quarter of the display size and let the browser scale it up with hard pixels.
+A small scene drawn on a canvas a quarter of the display size and scaled up with hard pixels. onecli.sh (a harbour with a vault) and the clouds on trydock.ai work this way.
+
+It suits developer tools with a sense of play, games, hobby and community products, and products whose story is a place. It is one world of five and not the default: check `../worlds.md` before settling on it.
 
 ## The low-resolution canvas
 
@@ -76,17 +78,9 @@ g.globalAlpha = 1;
 
 Under each light source add a broken vertical streak in the accent colour. Scatter a few short horizontal dashes for ripples.
 
-## Halftone and dithering a photograph
+## A photograph in this world
 
-When the user supplies a photograph, draw it small onto a canvas, read the pixels, and redraw each as a dot whose size follows its brightness (halftone), or keep the pixel only where brightness beats the Bayer value (dither). One ink colour on the page colour. This is how a supplied photo joins the world instead of sitting on it.
-
-```js
-const d = g.getImageData(0, 0, w, h).data;
-for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-  const i = (y * w + x) * 4, lum = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
-  if (!on(x, y, lum)) out.fillRect(x, y, 1, 1);               // ink where the photo is dark
-}
-```
+If the user supplies a photograph, print it through a screen so it joins the page: `fromImage()` and `bayer()` in `assets/tone.js`, with a cell of 4px to match the art pixels.
 
 ## Motion
 
@@ -94,13 +88,12 @@ Step, do not glide: redraw every 400ms or so with an integer `tick`. Stars blink
 
 ## Type that belongs to it
 
-The headline is either the quiet text face (the default) or a pixel display face (Pixelify Sans, Silkscreen, Tiny5, Micro 5, DotGothic16 on Google Fonts) with a hard `text-shadow: 4px 4px 0` in the darkest palette step. Either way, use a monospace for anything that is data. Body text stays in an ordinary sans at regular weight so the page is still easy to read.
+The headline is either the quiet text face (the default) or, in this world only, a pixel display face (Pixelify Sans, Silkscreen, Tiny5, Micro 5, DotGothic16 on Google Fonts) with a hard `text-shadow: 4px 4px 0` in the darkest palette step. Either way, use a monospace for anything that is data. Body text stays in an ordinary sans at regular weight so the page is still easy to read.
 
 ## Where it goes wrong
 
 - Too many small things. One large central subject reads better than a busy street; make the main object at least a fifth of the canvas width.
 - Mixed pixel sizes. The scene, the section edges and any other large drawing share one scale (×4, or ×3 on phones). Small icons are the one exception: a 12×12 icon shown at 48 or 60px.
 - A scene that only works at one width. On desktop the scene can sit beside or behind the copy; under about 700px put it below the copy at full width and draw the main object larger, or the figure that carries the idea shrinks to a few pixels.
-- Halftone cells that are too coarse. Use cells of 4 to 6 screen pixels for a picture a few hundred pixels wide; at 12 or more the subject stops reading.
 - Smooth things next to it: a rounded card, a blurred shadow or a gradient beside pixel art breaks it at once.
 - Text over the busy part of the scene. Keep the copy in the calm sky and let the scene own the bottom of the screen.

@@ -62,10 +62,9 @@ def main() -> None:
             first = f"{base}.{name}.first.png"
             page.screenshot(path=first)
             print(f"{first}  ({width}x{height}, the first screen)")
-            # Make the viewport as tall as the page, then cut it into slices short enough to read.
-            # A hero sized in vh grows with the window here; trust the .first shot for the hero.
-            page.set_viewport_size({"width": width, "height": full})
-            page.wait_for_timeout(300)
+            # Cut the whole page into slices short enough to read. The window keeps its size,
+            # so a hero sized in vh stays as tall as a visitor sees it.
+            print(f"page height at {width}px wide: {full}px ({full / height:.1f} screens)")
             step = args.slice
             tops = list(range(0, full, step))
             if len(tops) > 1 and full - tops[-1] < 240:
@@ -73,7 +72,7 @@ def main() -> None:
             for i, top in enumerate(tops, 1):
                 out = f"{base}.{name}.{i}.png" if len(tops) > 1 else f"{base}.{name}.png"
                 height = full - top if top == tops[-1] else step
-                page.screenshot(path=out, clip={"x": 0, "y": top, "width": width, "height": height})
+                page.screenshot(path=out, full_page=True, clip={"x": 0, "y": top, "width": width, "height": height})
                 print(f"{out}  ({width}x{height}, from {top}px)")
             if overflow:
                 print(f"WARNING ({name}): content is wider than the screen, so the page scrolls sideways")

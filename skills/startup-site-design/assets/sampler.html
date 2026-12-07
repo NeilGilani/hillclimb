@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image worlds: sample sheet</title>
+<!-- One small sample of every technique in this skill, so you can see them before choosing.
+     Render it with scripts/render.py. The subjects here are placeholders; never reuse them. -->
+<style>
+  body { margin: 0; background: #fff; color: #111; font: 15px/1.5 system-ui, sans-serif; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; }
+  .cell { padding: 20px 24px 28px; border-bottom: 1px solid #ddd; border-right: 1px solid #ddd; }
+  .cell h2 { font: 500 12px/1 ui-monospace, monospace; margin: 0 0 14px; }
+  canvas, svg { display: block; width: 100%; }
+  .dark { background: #101010; color: #eee; }
+  .blue { background: #12327a; color: #e9eefc; }
+  .paper { background: #f1ead9; }
+  .green { background: #0f3b2e; color: #f2ead6; }
+  .px { image-rendering: pixelated; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+</style>
+<div class="grid">
+  <div class="cell green"><h2>pixel scene &middot; worlds/pixel.md</h2><canvas id="pixel" class="px"></canvas></div>
+  <div class="cell"><h2>tone, dots &middot; worlds/tone.md</h2><canvas id="dots"></canvas></div>
+  <div class="cell dark"><h2>tone, ordered dither, light ink on a dark page</h2><canvas id="bayer"></canvas></div>
+  <div class="cell"><h2>tone, Atkinson dither</h2><canvas id="atk"></canvas></div>
+  <div class="cell paper"><h2>tone, line screen</h2><canvas id="lines"></canvas></div>
+  <div class="cell dark"><h2>tone, characters</h2><canvas id="chars"></canvas></div>
+  <div class="cell"><h2>line, ridges &middot; worlds/line.md</h2><canvas id="ridges"></canvas></div>
+  <div class="cell paper"><h2>line, contours</h2><canvas id="contours"></canvas></div>
+  <div class="cell dark"><h2>line, wireframe</h2><canvas id="wire"></canvas></div>
+  <div class="cell blue"><h2>line, measured drawing</h2><svg id="plan" viewBox="0 0 680 300"></svg></div>
+  <div class="cell paper"><h2>print, two inks &middot; worlds/print.md</h2><svg id="print" viewBox="0 0 680 300"></svg></div>
+</div>
+<script src="tone.js"></script>
+<script src="line.js"></script>
+<script>
+const HT = 300, $ = id => document.getElementById(id);
+
+/* pixel scene: a quarter-size canvas scaled up with hard pixels */
+{ const c = $('pixel'), g = c.getContext('2d'), S = 4, W = Math.ceil(c.clientWidth / S), H = HT / S;
+  c.width = W; c.height = H; c.style.height = HT + 'px';
+  const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], on = (x, y, d) => B[y & 3][x & 3] / 16 < d;
+  const mx = Math.round(W * 0.68), my = 20;
+  for (let y = -26; y <= 26; y++) for (let x = -26; x <= 26; x++) { const d = Math.hypot(x, y) / 26; if (d < 1 && on(mx + x, my + y, (1 - d) * 0.6)) R(mx + x, my + y, 1, 1, '#1d5a45'); }
+  for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) if (Math.hypot(x, y) < 8.2) R(mx + x, my + y, 1, 1, '#f2ead6');
+  R(0, 54, W, 21, '#0a2a20');
+  const bx = Math.round(W * 0.3);
+  R(bx, 28, 26, 26, '#072019'); R(bx + 4, 20, 18, 8, '#072019'); R(bx + 11, 12, 4, 8, '#072019');
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) R(bx + 4 + i * 7, 32 + j * 7, 3, 4, (i + j) % 3 ? '#1d5a45' : '#ffb84d');
+  for (let r = 0; r < 18; r++) { if (r % 3 === 2) continue; R(bx + 4 + Math.round(Math.sin(r) * 2), 56 + r, 3, 1, '#ffb84d'); R(mx - 6 + Math.round(Math.sin(r * 1.3) * 3), 56 + r, 12 - (r >> 1), 1, '#1d5a45'); } }
+
+/* the subject used for every tone sample */
+function observatory(x, y, z) {
+  const drum = cyl(x, y - 0.5, z, 1, 0.5);
+  let dome = Math.max(sphere(x, y - 1, z, 1), 1 - y);
+  dome = Math.max(dome, -box(x - 0.45, y - 1.7, z - 0.55, 0.13, 0.8, 0.8));
+  const step = box(x - 0.2, y - 0.07, z - 1.35, 0.42, 0.07, 0.4);
+  const ball = sphere(x - 2.1, y - 0.36, z - 0.7, 0.36);
+  const ring = torus(x + 2.2, y - 0.13, z - 0.5, 0.5, 0.13);
+  return Math.min(drum, dome, step, ball, ring);
+}
+const VIEW = { eye: [3.4, 2.3, 6.4], at: [0.1, 0.8, 0], zoom: 4.4 };
+const shade = camera(observatory, VIEW), shadeDark = camera(observatory, { ...VIEW, dark: true });
+
+{ const { g, W, H } = fit($('dots'), HT), cell = 5, w = Math.ceil(W / cell), h = Math.ceil(H / cell);
+  dots(g, tones(w, h, shade, W / H), w, h, cell, '#8a8a8a'); }
+{ const { g, W, H } = fit($('bayer'), HT), cell = 2, w = Math.ceil(W / cell), h = Math.ceil(H / cell);
+  bayer(g, flip(tones(w, h, shadeDark, W / H)), w, h, cell, '#eee'); }
+{ const { g, W, H } = fit($('atk'), HT), cell = 2, w = Math.ceil(W / cell), h = Math.ceil(H / cell);
+  atkinson(g, tones(w, h, shade, W / H), w, h, cell, '#111'); }
+{ const { g, W, H } = fit($('lines'), HT), cell = 2, w = Math.ceil(W / cell), h = Math.ceil(H / cell);
+  lineScreen(g, tones(w, h, shade, W / H), w, h, cell, '#1d3a2a', 3, 0.5); }
+{ const { g, W, H } = fit($('chars'), HT), ch = 11, cw = 6.6, w = Math.ceil(W / cw), h = Math.ceil(H / ch);
+  chars(g, flip(tones(w, h, shadeDark, W / H)), w, h, cw, ch, '#9be28f'); }
+
+{ const { g, W, H } = fit($('ridges'), HT), n = noise(7);
+  const field = (x, y) => { const m = Math.exp(-((x - 0.55) ** 2) / 0.05) * (0.35 + 0.65 * Math.sin(Math.PI * y)); return n(x * 5, y * 6) * (0.18 + m); };
+  ridges(g, W, H, field, { ink: '#111', paper: '#fff', lift: 150, rows: 46, top: 0.42 }); }
+{ const { g, W, H } = fit($('contours'), HT), n = noise(11);
+  const field = (x, y) => n(x * 3.2 * (W / H) / 2.2, y * 3.2);
+  g.strokeStyle = '#7a4a22'; g.lineWidth = 1; contours(g, W, H, field, Array.from({ length: 14 }, (_, i) => 0.2 + i * 0.045));
+  g.lineWidth = 1.8; contours(g, W, H, field, [0.335, 0.56]); }
+{ const { g, W, H } = fit($('wire'), HT), m = globeMesh();
+  g.lineWidth = 1; wire(g, W, H, m.pts, m.edges, { ry: 0.3, rx: 0.4, ink: '#eee', inkFar: '#4a4a4a' }); }
+
+{ const s = $('plan'), g = el(s, 'g', { stroke: 'currentColor', 'stroke-width': 1, fill: 'none' });
+  el(g, 'rect', { x: 150, y: 40, width: 300, height: 170 });
+  for (let i = 0; i < 6; i++) { el(g, 'rect', { x: 166, y: 54 + i * 25, width: 268, height: 18 });
+    for (let k = 0; k < 4; k++) el(g, 'circle', { cx: 180 + k * 12, cy: 63 + i * 25, r: 2.5 });
+    for (let k = 0; k < 14; k++) el(g, 'line', { x1: 250 + k * 12, y1: 58 + i * 25, x2: 250 + k * 12, y2: 68 + i * 25 }); }
+  el(g, 'line', { x1: 120, y1: 210, x2: 480, y2: 210 });
+  dimension(s, 150, 222, 450, 222, '600 mm', 14); dimension(s, 462, 40, 462, 210, '42U', 14);
+  el(g, 'path', { d: 'M434 63 L520 40 L560 40' });
+  el(s, 'text', { x: 566, y: 44, fill: 'currentColor', 'font-family': 'ui-monospace, monospace', 'font-size': 11 }, 'NODE 01'); }
+
+{ const s = $('print'), A = '#e4572e', B = '#1f5fa8', defs = el(s, 'defs');
+  const pat = el(defs, 'pattern', { id: 'tintB', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(30)' });
+  el(pat, 'circle', { cx: 3, cy: 3, r: 1.5, fill: B });
+  const a = el(s, 'g', { fill: A, style: 'mix-blend-mode:multiply' });
+  const b = el(s, 'g', { fill: B, style: 'mix-blend-mode:multiply', transform: 'translate(3 2)' });
+  el(a, 'circle', { cx: 450, cy: 110, r: 84 });
+  el(a, 'rect', { x: 120, y: 140, width: 150, height: 120 }); el(a, 'path', { d: 'M120 140 L195 86 L270 140 Z' });
+  let hill = 'M0 300 L0 226'; for (let x = 0; x <= 680; x += 10) hill += ` L${x} ${226 - 34 * Math.sin(x / 110) - 16 * Math.sin(x / 47 + 1)}`;
+  el(b, 'path', { d: hill + ' L680 300 Z' });
+  el(b, 'rect', { x: 0, y: 0, width: 680, height: 190, fill: 'url(#tintB)' });
+  el(b, 'rect', { x: 176, y: 186, width: 38, height: 74 }); el(b, 'circle', { cx: 510, cy: 86, r: 40 }); }
+</script>
+</html>

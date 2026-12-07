@@ -13,11 +13,12 @@ npx skills add NeilGilani/hillclimb --skill startup-site-design
 
 That uses the [`skills`](https://github.com/vercel-labs/skills) CLI. Add `-a claude-code`, `-a cursor` or `-a codex` to install for one agent, and `-g` to install globally. Or copy `skills/startup-site-design/` into your agent's skills folder by hand.
 
-The method comes from sites picked by hand as good: a quiet interface inside one made image world (pixel art, dither, halftone, real footage) that runs through the whole page. The skill carries:
+It carries seven complete design directions, each measured from a site picked by hand as good, and the agent chooses which one to go after. The skill carries:
 
 - the method, in six steps (`SKILL.md`)
-- how to draw that imagery in code: pixel scenes, ordered dither, halftone, dithered edges, reflections (`references/image-worlds.md`)
-- measurements of seven reference sites (`references/examples.md`)
+- seven directions with the first screen measured (positions, type sizes, weights, radii), the page outline and what makes each one finished (`references/directions/`)
+- tested code to make the pictures: live rendered 3D for glass forms, product shots and open sea (`assets/gl.js`); lit forms printed as dots, squares, dither, engraving lines or characters (`assets/tone.js`); hairline drawings (`assets/line.js`); two-ink print; pixel scenes (`references/worlds/`)
+- how to choose between the seven (`references/examples.md`)
 - a clean-up pass: a list of 801 stock parts (`references/slop-patterns.md`) and `scripts/slop.py`, which opens any page, a file or a live URL, and reports which of 51 of them are on it
 - `scripts/render.py`, which screenshots a page at desktop and phone width so the agent can look at what it made
 

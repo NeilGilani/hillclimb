@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tessera: a model that learns your documents and keeps learning</title>
+<meta name="description" content="Tessera is a research lab building models that learn a company's own documents and keep learning as the documents change. Tessera Index reads them, Tessera Recall answers from them, Tessera Studio is where your team corrects it.">
+<style>
+  :root {
+    --page: #fcfcfa;
+    --ink: #1b1a18;
+    --grey: #6d6b66;
+    --faint: #a3a19b;
+    --fill: #f3f2ee;
+    --hair: rgba(27, 26, 24, 0.09);
+    --tile: #c4c1ba;
+    --mark: #d2452b;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 400 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  mark { background: none; color: var(--mark); }
+  .col { width: 100%; max-width: 1072px; margin: 0 auto; padding: 0 16px; }
+
+  /* nav: 48px, not sticky */
+  .nav { height: 48px; display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 2; }
+  .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font-size: 15px; font-weight: 600; }
+  .brand svg { display: block; }
+  .brand span { font-size: 13px; font-weight: 400; color: var(--grey); }
+  .nav ul { display: flex; align-items: center; gap: 26px; list-style: none; margin: 0; padding: 0; }
+  .nav li a { font-size: 13px; color: var(--grey); text-decoration: none; }
+  .nav li a:hover { color: var(--ink); }
+  .nav li a.pill { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--fill); color: var(--ink); }
+  .nav li a.pill:hover { background: #eae9e4; }
+
+  /* first screen */
+  .first { position: relative; padding-top: 222px; min-height: 1176px; }
+  #stacks { position: absolute; left: 0; top: 306px; width: 100%; height: 870px; display: block; }
+  .first > .col { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+  .note { margin: 0; height: 18px; font-size: 12px; line-height: 18px; color: var(--grey); display: flex; align-items: center; gap: 7px; }
+  .note a { color: var(--ink); text-underline-offset: 2px; }
+  h1, .ask h2 { margin: 0; font-size: 36px; line-height: 42px; font-weight: 400; letter-spacing: -0.022em; text-align: center; }
+  h1 { margin-top: 20px; }
+  h1 b, .ask h2 b { font-weight: 600; }
+
+  .modes { margin-top: 35px; width: 420px; max-width: 100%; height: 40px; padding: 3px; display: flex; border-radius: 999px; background: var(--fill); }
+  .modes button { flex: 1; height: 34px; border: 0; border-radius: 999px; background: none; font-size: 15px; color: var(--grey); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+  .modes button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px rgba(27, 26, 24, 0.06), 0 1px 2px rgba(27, 26, 24, 0.08); }
+  .modes svg { display: block; }
+
+  .box { margin-top: 21px; width: 574px; max-width: 100%; min-height: 130px; background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--hair), 0 1px 2px rgba(27, 26, 24, 0.06); padding: 14px 12px 12px 16px; display: flex; flex-direction: column; }
+  .box:focus-within { box-shadow: 0 0 0 1px rgba(27, 26, 24, 0.32), 0 1px 2px rgba(27, 26, 24, 0.06); }
+  .panel { display: flex; flex-direction: column; flex: 1; }
+  .panel[hidden] { display: none; }
+  .box textarea { width: 100%; height: 52px; border: 0; padding: 0; resize: none; background: none; font-size: 14px; line-height: 20px; outline: none; }
+  .box textarea::placeholder { color: var(--faint); opacity: 1; }
+  .foot { margin-top: auto; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .foot p { margin: 0; font-size: 12px; color: var(--grey); }
+  .go { flex: none; height: 38px; padding: 0 12px 0 14px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-decoration: none; }
+  .go:hover { background: #33312d; }
+  .go svg { display: block; opacity: 0.7; }
+  .text { border: 0; padding: 0; background: none; font-size: 12px; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+  .answer { margin: 0 4px 12px 0; padding-bottom: 12px; border-bottom: 1px solid var(--hair); }
+  .answer .q { margin: 0 0 4px; font-size: 12px; color: var(--grey); }
+  .answer .a { margin: 0; font-size: 15px; line-height: 22px; }
+  .answer .src { margin: 8px 0 0; font-size: 12px; color: var(--grey); display: flex; align-items: baseline; gap: 7px; }
+  .answer .src i { width: 7px; height: 7px; background: var(--mark); flex: none; }
+  .answer .src span { flex: 1; }
+  .answer .src .text { flex: none; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-right: 4px; }
+  th { text-align: left; font-size: 12px; font-weight: 400; color: var(--grey); padding: 0 0 6px; }
+  td { padding: 7px 0; border-top: 1px solid var(--hair); vertical-align: top; }
+  th:nth-child(n+2), td:nth-child(n+2) { text-align: right; white-space: nowrap; padding-left: 14px; color: var(--grey); }
+  td:last-child, th:last-child { padding-right: 4px; }
+  td b { display: block; font-weight: 500; }
+  td label { color: var(--grey); }
+  td input { width: 8.5ch; height: 22px; margin: 0 2px; padding: 0 8px; border: 1px solid var(--hair); border-radius: 999px; background: var(--fill); font-size: 13px; color: var(--ink); text-align: center; }
+  tr.fresh td:nth-child(n+2) { color: var(--mark); }
+
+  .said { margin: 0 4px 10px 0; font-size: 13px; color: var(--grey); }
+  .said q { color: var(--ink); quotes: none; }
+  .fix { display: block; margin-right: 4px; }
+  .fix span { display: block; font-size: 12px; color: var(--grey); margin-bottom: 5px; }
+  .fix input { width: 100%; height: 34px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 999px; background: var(--fill); font-size: 14px; }
+  .kept { list-style: none; margin: 10px 4px 0 0; padding: 0; font-size: 12px; color: var(--grey); }
+  .kept li { display: flex; gap: 8px; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--hair); }
+  .empty { margin: 0 4px 0 0; font-size: 14px; color: var(--faint); min-height: 52px; }
+
+  .fine { margin: 16px 0 0; max-width: 440px; font-size: 12px; line-height: 18px; color: var(--grey); text-align: center; }
+  .fine a { color: var(--ink); text-underline-offset: 2px; }
+
+  /* the ask, at the foot of the wall */
+  .ask { position: relative; z-index: 1; margin-top: -64px; padding-top: 0; padding-bottom: 84px; text-align: center; }
+  .ask p { margin: 12px auto 0; max-width: 470px; font-size: 15px; line-height: 22px; color: var(--grey); }
+  .ask .acts { margin-top: 24px; display: flex; align-items: center; justify-content: center; gap: 20px; }
+  .ask .acts a:not(.go) { font-size: 13px; text-underline-offset: 2px; }
+  .ask small { display: block; margin-top: 16px; font-size: 12px; color: var(--grey); }
+
+  footer { padding: 0 0 40px; }
+  .cols { border-top: 1px solid var(--hair); padding-top: 32px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px 24px; font-size: 12px; }
+  .cols h3 { margin: 0 0 10px; font-size: 12px; font-weight: 600; }
+  .cols ul { list-style: none; margin: 0; padding: 0; }
+  .cols li { margin: 0 0 8px; }
+  .cols a { color: var(--grey); text-decoration: none; }
+  .cols a:hover { color: var(--ink); }
+  .legal { margin: 28px 0 0; font-size: 12px; color: var(--grey); }
+
+  @media (max-width: 700px) {
+    .nav li:not(.keep) { display: none; }
+    .nav ul { gap: 16px; }
+    .first { padding-top: 56px; min-height: 0; }
+    .note { height: auto; display: block; text-align: center; }
+    .note svg { display: inline-block; margin-right: 5px; }
+    h1, .ask h2 { font-size: 28px; line-height: 33px; }
+    h1 { margin-top: 14px; }
+    .modes { margin-top: 26px; width: 100%; }
+    .box { margin-top: 16px; }
+    .foot p { max-width: 190px; }
+    .ask { margin-top: 8px; padding-bottom: 64px; }
+    .cols { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header class="col nav">
+  <a class="brand" href="#top" aria-label="Tessera, research lab">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="#1b1a18"><rect x="0" y="0" width="4" height="4"/><rect x="6" y="0" width="4" height="4"/><rect x="0" y="6" width="4" height="4"/><rect x="6" y="6" width="4" height="4"/><rect x="12" y="6" width="4" height="4"/><rect x="0" y="12" width="4" height="4"/><rect x="6" y="12" width="4" height="4"/><rect x="12" y="12" width="4" height="4"/></g><rect x="12.5" y="-0.5" width="4" height="4" fill="#d2452b" transform="rotate(14 14 2)"/></svg>
+    Tessera <span>research lab</span>
+  </a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="#try" data-mode="index">Index</a></li>
+      <li><a href="#try" data-mode="recall">Recall</a></li>
+      <li><a href="#try" data-mode="studio">Studio</a></li>
+      <li class="keep"><a href="#paper">Paper</a></li>
+      <li class="keep"><a class="pill" href="#talk">Talk to us</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="first">
+    <canvas id="stacks" role="img" aria-label="A tall, gently curved wall of pigeonholes, like the stacks of a records office, printed in pale grey squares. Some pigeonholes hold a pile of paper, some a row of upright files, some are empty. The top course of the wall is unfinished and its tiles hang loose above it. One pigeonhole is printed in vermilion: the document Recall is answering from."></canvas>
+    <div class="col">
+      <p class="note">
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect width="4" height="4" fill="#1b1a18"/><rect x="6" width="4" height="4" fill="#1b1a18"/><rect y="6" width="4" height="4" fill="#1b1a18"/><rect x="6" y="6" width="4" height="4" fill="#d2452b"/></svg>
+        <span>New from the lab: <a href="#paper" id="paper">read the paper</a>, <mark>[PLACEHOLDER: paper title and link]</mark></span>
+      </p>
+      <h1>A model that learns your documents and <b>keeps learning</b>.</h1>
+
+      <div class="modes" role="tablist" aria-label="Tessera products" id="try">
+        <button role="tab" id="tab-index" aria-controls="panel-index" aria-selected="false" tabindex="-1">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="currentColor"><rect x="0" y="5" width="4" height="4"/><rect x="5" y="5" width="4" height="4"/><rect x="0" y="10" width="4" height="4"/><rect x="5" y="10" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="10" y="0" width="4" height="4"/></svg>Index
+        </button>
+        <button role="tab" id="tab-recall" aria-controls="panel-recall" aria-selected="true" tabindex="0">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="currentColor"><rect x="0" y="0" width="4" height="4"/><rect x="5" y="0" width="4" height="4"/><rect x="10" y="0" width="4" height="4"/><rect x="0" y="5" width="4" height="4"/><rect x="10" y="5" width="4" height="4"/><rect x="0" y="10" width="4" height="4"/><rect x="5" y="10" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="5" y="5" width="4" height="4" fill="#d2452b"/></svg>Recall
+        </button>
+        <button role="tab" id="tab-studio" aria-controls="panel-studio" aria-selected="false" tabindex="-1">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="currentColor"><rect x="0" y="0" width="4" height="4"/><rect x="5" y="0" width="4" height="4"/><rect x="0" y="5" width="4" height="4"/><rect x="5" y="5" width="4" height="4"/><rect x="10" y="5" width="4" height="4"/><rect x="0" y="10" width="4" height="4"/><rect x="5" y="10" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="10.5" y="-1.5" width="4" height="4" transform="rotate(18 12.5 0.5)"/></svg>Studio
+        </button>
+      </div>
+
+      <div class="box">
+        <!-- Tessera Index -->
+        <form class="panel" id="panel-index" role="tabpanel" aria-labelledby="tab-index" hidden>
+          <table>
+            <caption class="sr">The sample archive: five documents Tessera Index is reading. Change a value to revise a document.</caption>
+            <thead><tr><th scope="col">Document</th><th scope="col">Rev.</th><th scope="col">Changed</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="foot">
+            <p id="index-say" aria-live="polite">Tessera Index reads the archive and every change to it. Change a value.</p>
+            <button class="go" type="submit">Ask Recall <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M12 1v5H3m3-3L3 6l3 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          </div>
+        </form>
+
+        <!-- Tessera Recall -->
+        <form class="panel" id="panel-recall" role="tabpanel" aria-labelledby="tab-recall">
+          <div class="answer" id="answer" aria-live="polite" hidden></div>
+          <label class="sr" for="ask">Ask Recall about the sample archive</label>
+          <textarea id="ask" placeholder="What is the meal allowance when travelling?"></textarea>
+          <div class="foot">
+            <p>Tessera Recall answers from what the archive says now.</p>
+            <button class="go" type="submit">Ask <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M12 1v5H3m3-3L3 6l3 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          </div>
+        </form>
+
+        <!-- Tessera Studio -->
+        <form class="panel" id="panel-studio" role="tabpanel" aria-labelledby="tab-studio" hidden>
+          <div id="studio-body"></div>
+          <div class="foot">
+            <p id="studio-say" aria-live="polite">Tessera Studio is where your team corrects it.</p>
+            <button class="go" type="submit" id="studio-go">Save correction <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M12 1v5H3m3-3L3 6l3 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          </div>
+        </form>
+      </div>
+
+      <p class="fine" id="fine">
+        This box runs on a scripted sample of five documents, not the live model. <mark>[PLACEHOLDER: a real sample archive and Recall's real answers]</mark><br>
+        To run Recall on your own documents, <a href="#talk">talk to us</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="ask col" id="talk">
+    <h2>Bring a folder of your own. <b>Talk to us</b>.</h2>
+    <p>Tell us what your archive looks like: how many documents, what formats, how often they change. We will show you Index, Recall and Studio on it.</p>
+    <div class="acts">
+      <a class="go" href="mailto:lab@tessera.example?subject=Recall%20on%20our%20documents">Talk to us</a>
+      <a href="#paper">Read the paper</a>
+    </div>
+    <small><mark>[PLACEHOLDER: the lab's contact address]</mark></small>
+  </section>
+</main>
+
+<footer class="col">
+  <div class="cols">
+    <div><h3>Products</h3><ul><li><a href="#try" data-mode="index">Tessera Index</a></li><li><a href="#try" data-mode="recall">Tessera Recall</a></li><li><a href="#try" data-mode="studio">Tessera Studio</a></li></ul></div>
+    <div><h3>Research</h3><ul><li><a href="#paper">The paper</a></li><li><a href="#paper">Evaluations</a></li></ul></div>
+    <div><h3>Lab</h3><ul><li><a href="#talk">Talk to us</a></li><li><a href="#top">About</a></li></ul></div>
+    <div><h3>Legal</h3><ul><li><a href="#top">Privacy</a></li><li><a href="#top">Terms</a></li></ul></div>
+  </div>
+  <p class="legal">Tessera <mark>[PLACEHOLDER: legal name, year and place]</mark></p>
+</footer>
+
+<script>
+/* ---------- The sample archive and the three products working on it ---------- */
+const now = () => Date.now();
+const docs = [
+  { id: 'travel', file: 'travel-policy.md', pre: 'Meals on the road are reimbursed up to', value: '€60', post: 'a day.', rev: 4, at: now() - 3 * 864e5,
+    ask: 'What is the meal allowance when travelling?', keys: ['meal', 'allowance', 'travel', 'per diem', 'food', 'reimburs', 'expense'], say: v => `Up to ${v} a day for meals while travelling.` },
+  { id: 'rota', file: 'on-call-rota.csv', pre: 'On call this week:', value: 'Priya N.', post: '', rev: 31, at: now() - 2 * 36e5,
+    ask: 'Who is on call this week?', keys: ['on call', 'on-call', 'oncall', 'rota', 'pager', 'who is'], say: v => `${v} is on call this week.` },
+  { id: 'price', file: 'pricing-2026.pdf', pre: 'The Team plan costs', value: '€18', post: 'per seat a month.', rev: 2, at: now() - 41 * 864e5,
+    ask: 'How much is the Team plan?', keys: ['price', 'pricing', 'cost', 'team plan', 'seat', 'how much', 'plan'], say: v => `The Team plan is ${v} per seat a month.` },
+  { id: 'lock', file: 'security-handbook.docx', pre: 'Laptops lock after', value: '5 min', post: 'idle.', rev: 7, at: now() - 12 * 864e5,
+    ask: 'How soon does a laptop have to lock?', keys: ['laptop', 'lock', 'idle', 'security', 'screen'], say: v => `Laptops must lock after ${v} idle.` },
+  { id: 'release', file: 'release-notes.txt', pre: 'The current release is', value: '4.2', post: '', rev: 42, at: now() - 26 * 36e5,
+    ask: 'Which release is current?', keys: ['release', 'version', 'current', 'latest', 'ship'], say: v => `The current release is ${v}.` },
+];
+const fixes = {};            // doc id -> { text, at }
+let last = null;             // the last thing Recall said: { doc, question, text }
+let lit = docs[0].id;        // which document's pigeonhole is printed in vermilion
+let touched = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function ago(t) {
+  const s = Math.round((now() - t) / 1000);
+  if (s < 5) return 'just now';
+  if (s < 60) return s + ' s ago';
+  if (s < 3600) return Math.round(s / 60) + ' min ago';
+  if (s < 172800) return Math.round(s / 3600) + ' h ago';
+  return Math.round(s / 86400) + ' days ago';
+}
+function light(id) { lit = id; if (window.printStacks) printStacks(); }
+
+/* tabs */
+const tabs = ['index', 'recall', 'studio'];
+function show(mode, focus) {
+  for (const m of tabs) {
+    const on = m === mode;
+    $('tab-' + m).setAttribute('aria-selected', on); $('tab-' + m).tabIndex = on ? 0 : -1; $('panel-' + m).hidden = !on;
+  }
+  if (mode === 'index') drawRows();
+  if (mode === 'studio') drawStudio();
+  if (focus) $('tab-' + mode).focus();
+  if (window.printStacks) printStacks();
+}
+tabs.forEach((m, i) => {
+  $('tab-' + m).addEventListener('click', () => { touched = true; show(m); });
+  $('tab-' + m).addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); show(tabs[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3], true); }
+  });
+});
+document.querySelectorAll('a[data-mode]').forEach(a => a.addEventListener('click', () => { touched = true; show(a.dataset.mode); }));
+
+/* Index: a table of the archive; changing a value is a new revision */
+function drawRows() {
+  $('rows').innerHTML = docs.map(d => `<tr class="${now() - d.at < 60000 ? 'fresh' : ''}"><td><b>${d.file}</b><label>${d.pre} <input data-doc="${d.id}" value="${esc(d.value)}" aria-label="${esc(d.pre)}"> ${d.post}</label></td><td>${d.rev}</td><td>${ago(d.at)}</td></tr>`).join('');
+}
+$('rows').addEventListener('change', e => {
+  const d = docs.find(d => d.id === e.target.dataset.doc), v = e.target.value.trim();
+  if (!d || !v || v === d.value) { if (d) e.target.value = d.value; return; }
+  d.value = v; d.rev++; d.at = now(); touched = true;
+  drawRows(); light(d.id);
+  $('index-say').textContent = `${d.file} is at rev. ${d.rev}. Recall has it: ask.`;
+});
+$('panel-index').addEventListener('submit', e => {
+  e.preventDefault();
+  const d = docs.reduce((a, b) => (b.at > a.at ? b : a));
+  show('recall'); $('ask').value = d.ask; recall(d.ask);
+});
+
+/* Recall: answers from the newest thing it knows, a document or a correction */
+function recall(question) {
+  const q = question.toLowerCase();
+  let best = null, score = 0;
+  for (const d of docs) { const s = d.keys.filter(k => q.includes(k)).length; if (s > score) { score = s; best = d; } }
+  const el = $('answer'); el.hidden = false;
+  if (!best) {
+    last = null;
+    el.innerHTML = `<p class="q">${esc(question)}</p><p class="a">Nothing in the sample archive covers that. It holds five documents: travel, on-call, pricing, security and release notes.</p>`;
+  } else {
+    const f = fixes[best.id], fixed = f && f.at > best.at, text = fixed ? f.text : best.say(best.value);
+    last = { doc: best, question, text };
+    el.innerHTML = `<p class="q">${esc(question)}</p><p class="a">${esc(text)}</p><p class="src"><i></i><span>${fixed ? `Corrected in Studio ${ago(f.at)}, over ${best.file} rev. ${best.rev}` : `${best.file}, rev. ${best.rev}, changed ${ago(best.at)}`}</span><button type="button" class="text" id="wrong">Wrong? Correct it</button></p>`;
+    $('wrong').addEventListener('click', () => show('studio', true));
+    light(best.id);
+  }
+  if (window.printStacks) printStacks();
+}
+$('panel-recall').addEventListener('submit', e => { e.preventDefault(); touched = true; const v = $('ask').value.trim() || $('ask').placeholder; $('ask').value = v; recall(v); });
+$('ask').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('panel-recall').requestSubmit(); } });
+$('ask').addEventListener('input', () => { touched = true; });
+
+/* Studio: correct the last answer; the correction holds until the document itself changes */
+function drawStudio() {
+  const kept = Object.entries(fixes).map(([id, f]) => `<li><span>${docs.find(d => d.id === id).file}: “${esc(f.text)}”</span><button type="button" class="text" data-drop="${id}">Remove</button></li>`).join('');
+  $('studio-body').innerHTML = (last
+    ? `<p class="said">Recall said: <q>${esc(last.text)}</q></p><label class="fix"><span>What it should say</span><input id="fix" value="${esc(last.text)}"></label>`
+    : `<p class="empty">Nothing to correct yet. Ask Recall a question and its answer lands here.</p>`) + (kept ? `<ul class="kept">${kept}</ul>` : '');
+  $('studio-go').firstChild.textContent = last ? 'Save correction ' : 'Ask Recall ';
+}
+$('panel-studio').addEventListener('submit', e => {
+  e.preventDefault(); touched = true;
+  if (!last) { show('recall'); $('ask').focus(); return; }
+  const v = $('fix').value.trim(); if (!v || v === last.text) return;
+  fixes[last.doc.id] = { text: v, at: now() };
+  const q = last.question; show('recall'); $('ask').value = q; recall(q);
+});
+$('studio-body').addEventListener('click', e => {
+  const id = e.target.dataset && e.target.dataset.drop; if (!id) return;
+  delete fixes[id]; drawStudio(); $('studio-say').textContent = 'Correction removed. Recall answers from the document again.';
+});
+
+/* The placeholder types itself through the five questions the archive can answer.
+   While it does, the pigeonhole that holds each answer is the one printed in vermilion. */
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let n = 0, c = docs[0].ask.length, hold = 28;
+  setInterval(() => {
+    if (touched || document.activeElement === $('ask')) return;
+    const text = docs[n].ask;
+    if (c < text.length) { c++; $('ask').placeholder = text.slice(0, c); return; }
+    if (hold-- > 0) return;
+    n = (n + 1) % docs.length; c = 0; hold = 28; $('ask').placeholder = ''; light(docs[n].id);
+  }, 55);
+}
+
+/* ---------- The picture: the stacks, lit and printed in squares ---------- */
+const box3 = (x, y, z, a, b, c) => {
+  const dx = Math.abs(x) - a, dy = Math.abs(y) - b, dz = Math.abs(z) - c;
+  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dy, dz), 0);
+};
+function fit(canvas, cssHeight) {
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(cssHeight * dpr);
+  canvas.style.height = cssHeight + 'px';
+  const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { g, W, H: cssHeight };
+}
+/* camera() from the tone kit, with a longer reach and the hit point kept so cells can be told apart */
+function camera(scene, o = {}) {
+  const eye = o.eye, at = o.at, zoom = o.zoom, floor = 0;
+  const unit = v => { const l = Math.hypot(...v) || 1; return v.map(n => n / l); };
+  const L = unit(o.light || [-0.6, 0.9, 0.5]);
+  const f = unit([at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]]);
+  const r = unit([-f[2], 0, f[0]]);
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const shadow = (x, y, z) => {
+    let res = 1, t = 0.03;
+    for (let i = 0; i < 40 && t < 9; i++) {
+      const h = scene(x + L[0] * t, y + L[1] * t, z + L[2] * t);
+      if (h < 0.001) return 0;
+      res = Math.min(res, 9 * h / t); t += Math.min(Math.max(h, 0.02), 0.4);
+    }
+    return res;
+  };
+  const shade = (px, py) => {
+    const d = unit([f[0] * zoom + r[0] * px + u[0] * py, f[1] * zoom + r[1] * px + u[1] * py, f[2] * zoom + r[2] * px + u[2] * py]);
+    const tf = d[1] < -1e-4 ? (floor - eye[1]) / d[1] : Infinity;
+    let t = o.near || 0, hit = false;
+    for (let i = 0; i < 140; i++) {
+      const h = scene(eye[0] + d[0] * t, eye[1] + d[1] * t, eye[2] + d[2] * t);
+      if (h < 0.002) { hit = true; break; }
+      t += h * 0.9; if (t > tf || t > 70) break;
+    }
+    shade.hit = null;
+    if (hit && t < tf) {
+      const x = eye[0] + d[0] * t, y = eye[1] + d[1] * t, z = eye[2] + d[2] * t, e = 0.003, c = scene(x, y, z);
+      const n = unit([scene(x + e, y, z) - c, scene(x, y + e, z) - c, scene(x, y, z + e) - c]);
+      const diff = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      const sh = diff > 0 ? shadow(x + n[0] * 0.02, y + n[1] * 0.02, z + n[2] * 0.02) : 0;
+      shade.hit = [x, y, z];
+      return 0.1 + 0.9 * diff * sh;
+    }
+    if (tf < 70) {
+      const x = eye[0] + d[0] * tf, z = eye[2] + d[2] * tf, s = shadow(x, floor + 0.02, z);
+      return 1 - (1 - s) * 0.6;
+    }
+    return 1;
+  };
+  return shade;
+}
+
+/* The stacks: a wall of pigeonholes on a curve of radius R, seen from inside the curve.
+   Each bay is 1.2 wide, each tier 1 high. Some bays are a tier or two short: still being built. */
+const R = 10, DEEP = 1.1, BAY = 1.2, STEP = BAY / R, PLINTH = 0.35, LADDER = -4 * STEP;
+let TIERS = 7;   // five on a phone
+const rnd = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); };
+const SHORT = { 4: 1, 5: 2, 6: 1, '-6': 1, 1: 1 };
+const tiersOf = k => TIERS - (SHORT[k] || 0);
+const holds = (k, j) => { const h = rnd(k, j); return h < 0.24 ? 0 : h < 0.68 ? 1 : 2; };   // empty, a pile of paper, upright files
+function stacks(x, y, z) {
+  const r = Math.hypot(x, z), th = Math.atan2(x, -z), k0 = Math.round(th / STEP), dr = r - R, rr = Math.min(r, R);
+  let d = 1e9;
+  for (let i = -1; i <= 1; i++) {
+    const k = k0 + i, top = PLINTH + tiersOf(k) + 0.16;
+    d = Math.min(d, box3((th - k * STEP) * rr, y - top / 2, dr - DEEP / 2, BAY / 2, top / 2, DEEP / 2));
+  }
+  const lt = (th - k0 * STEP) * rr, nt = tiersOf(k0);
+  const j = Math.max(0, Math.min(nt - 1, Math.floor(y - PLINTH))), ly = y - PLINTH - j - 0.5;
+  d = Math.max(d, -box3(lt, ly, dr - 0.3, 0.46, 0.37, 0.44));
+  const kind = holds(k0, j);
+  if (kind === 1) {
+    const half = 0.05 + 0.17 * rnd(k0 + 7, j + 3);
+    d = Math.min(d, box3(lt - (rnd(k0, j + 11) - 0.5) * 0.2, ly + 0.37 - half, dr - 0.24, 0.3, half, 0.34));
+  } else if (kind === 2) {
+    const n = Math.max(-2, Math.min(2, Math.round(lt / 0.17))), half = 0.2 + 0.1 * rnd(k0 * 5 + n, j);
+    d = Math.min(d, box3(lt - n * 0.17, ly + 0.37 - half, dr - 0.24, 0.058, half, 0.3));
+  }
+  /* the rolling ladder, standing on the floor and leaning on the top course of one bay */
+  const ll = (th - LADDER) * rr, la = dr + 1.3, u = la * 0.1675 + y * 0.9859, v = la * 0.9859 - y * 0.1675;   // along the ladder, and across it
+  const rung = u - 0.32 * Math.max(1, Math.min(22, Math.round(u / 0.32)));
+  d = Math.min(d, box3(Math.abs(ll) - 0.21, u - 3.7, v, 0.04, 3.7, 0.04), box3(ll, rung, v, 0.21, 0.035, 0.035));
+  return Math.max(d, z + 1.5);
+}
+/* which pigeonhole a point on the wall belongs to, or -1 for the face of the wall */
+function holeAt(p) {
+  const r = Math.hypot(p[0], p[2]), th = Math.atan2(p[0], -p[2]), k = Math.round(th / STEP), dr = r - R;
+  const lt = (th - k * STEP) * Math.min(r, R), j = Math.floor(p[1] - PLINTH), ly = p[1] - PLINTH - j - 0.5;
+  if (j < 0 || j >= tiersOf(k) || Math.abs(lt) > 0.47 || Math.abs(ly) > 0.38 || Math.abs(dr) < 0.02) return -1;
+  return (k + 40) * 16 + j;
+}
+
+const canvas = $('stacks');
+let pic = null;
+function place() {
+  const phone = innerWidth < 700, first = document.querySelector('.first'), under = phone ? $('fine') : document.querySelector('h1');
+  const top = Math.round(under.getBoundingClientRect().bottom - first.getBoundingClientRect().top + (phone ? -6 : 4));
+  canvas.style.top = top + 'px'; first.style.minHeight = top + pic.H + 'px';
+}
+function expose() {
+  const phone = innerWidth < 700;
+  /* at desk width the wall starts under the headline and the box sits on it; on a phone it starts
+     under the small print, two tiers shorter, so its top edge is not hidden behind the box */
+  TIERS = phone ? 5 : 7;
+  const level = PLINTH + TIERS + 0.16 - 0.9;   // eye level, a little under the top of the wall
+  const { g, W, H } = fit(canvas, phone ? 606 : 870);
+  const cell = 6, w = Math.ceil(W / cell), h = Math.ceil(H / cell), aspect = W / H;
+  const shade = camera(stacks, { eye: [-1.2, level, 11], at: [0.2, level, -10], zoom: 86 * 21 / (H / 2), light: [0.03, 0.75, 0.8], near: 6 });
+  const lift = 1 - 280 / H;   // puts eye level 140px below the top of the picture, so the wall's top edge stays nearly level
+  const a = new Float32Array(w * h), ids = new Int16Array(w * h).fill(-1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    a[i] = Math.min(1, Math.max(0, shade(((x + 0.5) / w * 2 - 1) * aspect, 1 - (y + 0.5) / h * 2 - lift)));
+    if (shade.hit) ids[i] = holeAt(shade.hit);
+  }
+  /* the top edge of the wall, column by column */
+  const edge = new Int16Array(w).fill(-1);
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (a[y * w + x] < 0.95) { edge[x] = y; break; }
+  pic = { g, W, H, w, h, cell, a, ids, edge, holes: null };
+  place(); assign();
+}
+/* give each sample document a pigeonhole the visitor can see: one that holds something and is not behind the box */
+function assign() {
+  const { w, h, cell, ids } = pic, sum = new Map();
+  for (let i = 0; i < w * h; i++) if (ids[i] >= 0) {
+    const s = sum.get(ids[i]) || [0, 0, 0]; s[0]++; s[1] += i % w; s[2] += (i / w) | 0; sum.set(ids[i], s);
+  }
+  const c = canvas.getBoundingClientRect(), cover = [...document.querySelectorAll('.modes, .box, .fine')].map(e => e.getBoundingClientRect());
+  const inView = innerHeight - (c.top + scrollY);
+  const seen = [], rest = [];
+  for (const [id, s] of sum) {
+    const j = id % 16, k = ((id / 16) | 0) - 40; if (!holds(k, j) || s[0] < 40) continue;
+    const x = s[1] / s[0] * cell, y = s[2] / s[0] * cell;
+    if (x < 50 || x > c.width - 50) continue;
+    const hidden = cover.some(r => x > r.left - 40 && x < r.right + 40 && y + c.top > r.top - 40 && y + c.top < r.bottom + 170);
+    (!hidden && y > 60 && y < inView - 50 ? seen : rest).push([rnd(k, j + 21), id]);
+  }
+  const order = seen.sort((p, q) => p[0] - q[0]).concat(rest.sort((p, q) => p[0] - q[0]));
+  pic.holes = {}; docs.forEach((d, n) => { if (order[n]) pic.holes[d.id] = order[n][1]; });
+}
+/* print: one square per cell, larger where darker; the top course thins out into loose tiles;
+   tiles are lifted where the small print has to be read; one pigeonhole is vermilion */
+function printStacks() {
+  if (!pic) return;
+  place();
+  const { g, W, H, w, h, cell, a, ids, edge } = pic;
+  const c = canvas.getBoundingClientRect(), f = $('fine').getBoundingClientRect();
+  const clear = { x0: f.left - c.left - 14, x1: f.right - c.left + 14, y0: f.top - c.top - 8, y1: f.bottom - c.top + 8 };
+  const q = document.querySelector('.ask h2').getBoundingClientRect(), keep = { x0: q.left - c.left - 30, x1: q.right - c.left + 30, y0: q.top - c.top - 24 };
+  const hot = pic.holes[lit];
+  g.clearRect(0, 0, W, H);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, d = 1 - a[i]; if (d < 0.05) continue;
+    const below = y - edge[x];
+    if (below < 5 && rnd(x, y) < 0.72 - below * 0.15) continue;
+    const cx = (x + 0.5) * cell, cy = (y + 0.5) * cell;
+    const off = Math.max(clear.x0 - cx, cx - clear.x1, clear.y0 - cy, cy - clear.y1);
+    if (off < 0 || (off < 22 && rnd(x + 3, y + 9) > off / 22)) continue;
+    if (cx > keep.x0 && cx < keep.x1 && cy > keep.y0) continue;
+    const s = Math.max(1, (cell - 1) * Math.min(1, 0.35 + d * 0.75));
+    if (ids[i] === hot) { g.fillStyle = '#d2452b'; g.globalAlpha = Math.min(1, 0.5 + d); }
+    else { g.fillStyle = '#c4c1ba'; g.globalAlpha = Math.min(1, 0.25 + d); }
+    g.fillRect(x * cell + (cell - s) / 2, y * cell + (cell - s) / 2, s, s);
+  }
+  g.fillStyle = '#c4c1ba';
+  for (let x = 0; x < w; x++) {
+    if (edge[x] < 0) continue;
+    for (let n = 1; n <= 9; n++) {
+      const y = edge[x] - n; if (y < 0) break;
+      if (rnd(x + 17, y + 5) > 0.3 * (1 - n / 10) ** 2) continue;
+      const s = 2 + Math.round(rnd(x, n) * 2);
+      g.globalAlpha = 0.45 + 0.4 * rnd(n, x);
+      g.fillRect(x * cell + (cell - s) / 2, y * cell + (cell - s) / 2, s, s);
+    }
+  }
+  g.globalAlpha = 1;
+}
+let lastW = 0, wait = 0;
+function redraw() { lastW = innerWidth; expose(); printStacks(); }
+addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => { if (innerWidth !== lastW) redraw(); else printStacks(); }, 160); });
+show('recall');
+redraw();
+</script>
+</body>
+</html>

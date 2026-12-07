@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kittiwake. Crewless service vessels for offshore wind</title>
+<meta name="description" content="Kittiwake builds crewless service vessels that live at offshore wind farms and do blade inspection and bolt checks. One vessel covers about 40 turbines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --deep: #0a2f38;      /* headings on white */
+  --night: #0a171a;     /* dark bands */
+  --floor: #020303;     /* the contact band */
+  --accent: #ff6a2b;    /* the hull colour: a dot, a button, a line of text */
+  --accent-dark: #e4561b;
+  --ink: #101416;
+  --rule: #d9d9d9;
+  --mute: #7b939b;
+  --pale: #ffffff;
+  --gutter: 72px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--ink); font: 400 16px/1.4 Archivo, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, p, ol { margin: 0; }
+a { color: inherit; }
+canvas { display: block; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+mark { background: var(--accent); color: var(--ink); padding: 0 .25em; }
+
+.label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; line-height: 1.25; text-transform: uppercase; letter-spacing: .04em; }
+.label::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+.btn { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border: 0; border-radius: 4px; background: var(--accent); color: var(--ink); font: 500 16px/1 Archivo, "Helvetica Neue", Arial, sans-serif; text-decoration: none; cursor: pointer; transition: background .2s ease; }
+.btn:hover { background: var(--accent-dark); }
+
+/* nav: fixed and transparent; its ink follows the section under it */
+.nav { position: fixed; z-index: 10; top: 0; left: 0; right: 0; height: 72px; padding: 0 var(--gutter); display: flex; align-items: center; justify-content: space-between; color: var(--pale); transition: color .2s ease; pointer-events: none; }
+.nav > * { pointer-events: auto; }
+.nav.on-white { color: var(--deep); }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; text-decoration: none; }
+.brand svg { width: 30px; height: 16px; }
+
+/* first screen */
+.hero { position: relative; height: 100vh; height: 100svh; min-height: 620px; background: #0c2c38; color: var(--pale); overflow: hidden; }
+.hero canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.hero-copy { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 16px; }
+.lede { width: 300px; font-size: 16px; line-height: 1.25; margin-bottom: 20vh; }
+.hero-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.more { color: var(--accent); font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; text-decoration: none; transition: color .2s ease; }
+.more:hover { color: var(--pale); }
+h1 { font-size: 76px; font-weight: 500; line-height: .9; text-transform: uppercase; white-space: nowrap; }
+h1 span { display: inline; }
+
+/* numbers */
+.numbers { background: var(--night); color: var(--pale); padding: 0 var(--gutter); }
+.cells { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid rgba(255,255,255,.16); }
+.cell { padding: 40px 28px 44px; border-left: 1px solid rgba(255,255,255,.16); }
+.cell:last-child { border-right: 1px solid rgba(255,255,255,.16); }
+.cell canvas { width: 100%; height: 150px; margin-bottom: 28px; }
+.cell .fig { font-size: 32px; font-weight: 600; line-height: 1; text-transform: uppercase; }
+.cell .note { margin-top: 12px; font-size: 14px; color: #a9bbc0; }
+
+/* the vessel, on white */
+.vessel { background: #fff; padding: 104px var(--gutter) 96px; }
+h2 { font-size: 48px; font-weight: 500; line-height: 1.05; color: var(--deep); }
+.vessel .label { color: var(--deep); margin-bottom: 20px; }
+.vessel-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 72px; margin-top: 56px; align-items: start; }
+.vessel figure { margin: 0; }
+#turn { width: 100%; height: 440px; background: #fff; }
+.vessel figcaption { margin-top: 16px; color: var(--deep); }
+.vessel figcaption p + p { margin-top: 10px; font-size: 14px; }
+.round { list-style: none; padding: 0; border-top: 1px solid var(--rule); }
+.round li { display: grid; grid-template-columns: 56px 1fr; padding: 26px 0 28px; border-bottom: 1px solid var(--rule); font-size: 24px; line-height: 1.2; }
+.round li span { color: var(--mute); }
+.round li p { font-weight: 500; color: var(--deep); }
+
+/* crew boat or Kittiwake */
+.swap { position: relative; height: 620px; background: #0a1f2b; color: var(--pale); overflow: hidden; --cut: 64%; }
+.swap canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+#before { clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+.swap h2 { position: absolute; top: 96px; left: var(--gutter); right: var(--gutter); text-align: center; color: var(--pale); pointer-events: none; }
+.swap .label { position: absolute; bottom: 28px; pointer-events: none; }
+.swap .was { left: var(--gutter); }
+.swap .now { right: var(--gutter); }
+.swap input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.cut { position: absolute; top: 0; bottom: 0; left: var(--cut); width: 1px; background: var(--pale); pointer-events: none; }
+.grip { position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 4px; background: var(--pale); color: var(--ink); display: grid; place-items: center; }
+.grip svg { width: 22px; height: 12px; }
+.swap input:focus-visible ~ .cut .grip { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* contact */
+.contact { background: var(--floor); color: var(--pale); }
+.stand { position: relative; height: 560px; }
+.stand canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--floor); }
+.stand h2 { position: absolute; top: 80px; left: var(--gutter); right: var(--gutter); text-align: center; color: var(--pale); }
+.contact-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 72px; padding: 24px var(--gutter) 88px; }
+.contact-grid > div p { max-width: 400px; margin-top: 20px; }
+.contact-grid > div p.small { font-size: 14px; }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 32px; }
+form label { display: block; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: #a9bbc0; }
+form .wide { grid-column: 1 / -1; }
+input[type=text], input[type=email], select, textarea { display: block; width: 100%; margin-top: 8px; padding: 6px 0 10px; border: 0; border-bottom: 1px solid rgba(255,255,255,.45); border-radius: 0; background: transparent; color: var(--pale); font: 400 18px/1.3 Archivo, "Helvetica Neue", Arial, sans-serif; transition: border-color .2s ease; }
+select { appearance: none; -webkit-appearance: none; }
+select option { color: var(--ink); }
+textarea { resize: vertical; min-height: 34px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
+.send { display: flex; align-items: center; gap: 20px; }
+.send p { font-size: 14px; }
+
+footer { background: var(--night); color: var(--pale); padding: 28px var(--gutter); display: flex; flex-wrap: wrap; gap: 12px 40px; justify-content: space-between; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+footer mark { text-transform: none; letter-spacing: 0; }
+
+@media (max-width: 900px) {
+  :root { --gutter: 20px; }
+  .nav { height: 64px; }
+  .brand { font-size: 14px; }
+  .lede { width: auto; max-width: 300px; margin-bottom: 28px; }
+  .hero-row { display: block; margin-bottom: 16px; }
+  .more { display: none; }
+  .hero-copy { bottom: 20px; }
+  h1 { white-space: normal; font-size: 44px; }
+  h1 span { display: block; white-space: nowrap; }
+  .cells { grid-template-columns: 1fr 1fr; }
+  .cell { padding: 28px 16px 30px; border-top: 1px solid rgba(255,255,255,.16); }
+  .cell:nth-child(2n) { border-right: 1px solid rgba(255,255,255,.16); }
+  .cell:nth-child(-n+2) { border-top: 0; }
+  .cell canvas { height: 120px; margin-bottom: 20px; }
+  .cell .fig { font-size: 26px; }
+  h2 { font-size: 34px; }
+  .vessel { padding: 72px var(--gutter) 64px; }
+  .vessel-grid { grid-template-columns: 1fr; gap: 40px; margin-top: 32px; }
+  #turn { height: 300px; }
+  .round li { grid-template-columns: 40px 1fr; font-size: 20px; padding: 20px 0 22px; }
+  .swap { height: 560px; }
+  .swap h2 { top: 84px; }
+  .swap .label { bottom: 20px; max-width: 42%; align-items: flex-start; }
+  .swap .label::before { margin-top: 5px; }
+  .stand { height: 440px; }
+  .stand h2 { top: 80px; }
+  .contact-grid { grid-template-columns: 1fr; gap: 40px; padding-bottom: 72px; }
+  form { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Kittiwake, top of page">
+    <svg viewBox="0 0 30 16" aria-hidden="true"><path d="M5.2 9.6 12 4.6l3 3.6 3-3.6 6.8 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M1 12.8l4.2-3.2M29 12.8l-4.2-3.2" fill="none" stroke="#ff6a2b" stroke-width="2.2" stroke-linecap="square"/></svg>
+    Kittiwake
+  </a>
+  <a class="btn" href="#contact">Contact</a>
+</header>
+
+<main>
+<section class="hero" id="top" data-ink="pale">
+  <canvas id="sea" role="img" aria-label="Rendered scene, from the air: an orange twin-hulled vessel with no wheelhouse and nobody on deck, its bows pushed against the yellow boat landing of an offshore wind turbine. More turbines turn in the haze along the horizon."></canvas>
+  <div class="hero-copy">
+    <p class="lede">Kittiwake builds crewless service vessels that live at offshore wind farms. They do the blade inspection and the bolt checks, so nobody has to send a crew boat out.</p>
+    <div class="hero-row">
+      <p class="label">Rendered scene. Hull 01 is in the yard.</p>
+      <a class="more" href="#numbers">One vessel, about 40 turbines &darr;</a>
+    </div>
+    <h1 id="claim"><span>Crewless wind</span> <span>farm vessels</span></h1>
+  </div>
+</section>
+
+<section class="numbers" id="numbers" data-ink="pale" aria-label="Kittiwake in four figures">
+  <div class="cells">
+    <div class="cell">
+      <canvas id="pt-farm" role="img" aria-label="Forty points in a grid on a moving sea of dots. One orange point goes from turbine to turbine."></canvas>
+      <p class="fig">40 turbines</p><p class="note">One vessel covers about forty.</p>
+    </div>
+    <div class="cell">
+      <canvas id="pt-crew" role="img" aria-label="The vessel drawn in points, turning: two hulls, a low deckhouse, a mast. No wheelhouse."></canvas>
+      <p class="fig">0 crew</p><p class="note">Nobody is aboard.</p>
+    </div>
+    <div class="cell">
+      <canvas id="pt-jobs" role="img" aria-label="A turbine blade in points with an orange line passing along it, beside a ring of flange bolts being checked one at a time."></canvas>
+      <p class="fig">2 jobs</p><p class="note">Blade inspection and bolt checks.</p>
+    </div>
+    <div class="cell">
+      <canvas id="pt-hull" role="img" aria-label="The frames of a twin hull in points, going up one at a time from stern to bow."></canvas>
+      <p class="fig">Hull 01</p><p class="note">In the yard now. No footage yet.</p>
+    </div>
+  </div>
+</section>
+
+<section class="vessel" id="vessel" data-ink="dark">
+  <p class="label">The vessel</p>
+  <h2>It lives at the wind farm.</h2>
+  <div class="vessel-grid">
+    <figure>
+      <canvas id="turn" role="img" aria-label="Render of hull 01 on timber yard blocks, turning slowly: orange twin hulls, a grey deck, a low white deckhouse with a dark sensor slit and solar panels on its roof, a goalpost mast with black tips, an upward-looking camera head on the foredeck and a folded yellow arm."></canvas>
+      <figcaption>
+        <p class="label">Render of hull 01, on its yard blocks</p>
+        <p><mark>[PLACEHOLDER: length, beam, endurance and sensor fit, from the yard drawings]</mark></p>
+      </figcaption>
+    </figure>
+    <ol class="round">
+      <li><span>1</span><p>It stays at the farm between jobs.</p></li>
+      <li><span>2</span><p>It inspects the blades.</p></li>
+      <li><span>3</span><p>It checks the bolts.</p></li>
+      <li><span>4</span><p>Then the next turbine. About 40 to a vessel.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="swap" id="swap" data-ink="pale">
+  <canvas id="after" role="img" aria-label="Rendered scene at dusk: the Kittiwake vessel, with nobody aboard, pushed onto the boat landing of a turbine."></canvas>
+  <canvas id="before" role="img" aria-label="The same turbine at dusk with a crew boat pushed onto the landing: a wheelhouse with windows, rails, and three technicians in orange suits waiting on the foredeck."></canvas>
+  <h2>Nobody has to send a crew boat out.</h2>
+  <input type="range" min="4" max="96" value="64" step="1" id="cutter" aria-label="Slide between the crew boat and the Kittiwake vessel">
+  <div class="cut" aria-hidden="true"><span class="grip"><svg viewBox="0 0 22 12"><path d="M7 1 2 6l5 5M15 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div>
+  <p class="label was">Today: a crew boat from port</p>
+  <p class="label now">Kittiwake: already there</p>
+</section>
+
+<section class="contact" id="contact" data-ink="pale">
+  <div class="stand">
+    <canvas id="floor" role="img" aria-label="Render of hull 01 on a dark glossy floor, seen low from off the bow, lit from above."></canvas>
+    <h2>We're raising, and talking to operators.</h2>
+  </div>
+  <div class="contact-grid">
+    <div>
+      <p class="label">Contact</p>
+      <p>Run a wind farm, or put money into the boats that service one? Write to us. The first hull is still in the yard, so we can't send you footage yet.</p>
+      <p class="small"><mark>[PLACEHOLDER: where this form sends, and a contact email]</mark></p>
+    </div>
+    <form id="write" action="#contact" novalidate>
+      <label>Name <input type="text" name="name" autocomplete="name" required></label>
+      <label>Email <input type="email" name="email" autocomplete="email" required></label>
+      <label class="wide">You are
+        <select name="kind">
+          <option>An operator</option>
+          <option>An investor</option>
+          <option>Someone else</option>
+        </select>
+      </label>
+      <label class="wide">What you'd like to know <textarea name="message" rows="2"></textarea></label>
+      <div class="send wide">
+        <button class="btn" type="submit">Send</button>
+        <p id="sent" role="status"></p>
+      </div>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>Kittiwake</span>
+  <span>Crewless service vessels for offshore wind</span>
+  <span><mark>[PLACEHOLDER: company name, registration and address]</mark></span>
+  <span>&copy; 2026</span>
+</footer>
+
+<script>
+/* Real 3D in the browser: you describe a shape and its surfaces, this lights and renders it on the GPU.
+   Copy this file's contents into the page; do not link to it.
+   See references/worlds/render.md for how to use it.
+
+   stage(canvas, { look, map, paint, ... }) starts drawing and returns { stop() }, or null without WebGL.
+
+   look   'matte'  a solid subject in sunlight and sky light, on the page colour or on a dark glossy floor
+          'glass'  a polished form with hard studio reflections, floating on the page colour
+          'sea'    open water to the horizon under a sky, with your subject standing in it
+   map    GLSL for `float map(vec3 p)`: the distance from p to the nearest surface. y is up.
+   paint  GLSL for `vec3 paint(vec3 p, vec3 n)`: the surface colour at p (n is the surface direction).
+   gloss  GLSL for `float gloss(vec3 p)`: 0 chalk, 0.3 painted metal, 0.8 polished.
+   Helpers: sdSphere, sdBox, sdRound, sdTorus, sdCyl, sdCapsule, smin, rot, noise, fbm,
+   seams (panel lines), hex (a colour from 0xRRGGBB) and T (seconds). */
+
+const GL_LIB = `
+float sdSphere(vec3 p, float r){ return length(p) - r; }
+float sdBox(vec3 p, vec3 b){ vec3 q = abs(p) - b; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.); }
+float sdRound(vec3 p, vec3 b, float r){ return sdBox(p, b - r) - r; }
+float sdTorus(vec3 p, float R, float r){ return length(vec2(length(p.xz) - R, p.y)) - r; }
+float sdCyl(vec3 p, float r, float h){ vec2 d = vec2(length(p.xz) - r, abs(p.y) - h); return min(max(d.x, d.y), 0.) + length(max(d, 0.)); }
+float sdCapsule(vec3 p, vec3 a, vec3 b, float r){ vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba * h) - r; }
+float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
+float fbm(vec2 p){ float a = 0., w = .5; for (int i = 0; i < 5; i++){ a += w * noise(p); p = p * 2.03 + 7.1; w *= .5; } return a; }
+vec3 hex(int c){ float f = float(c); return vec3(floor(f / 65536.), mod(floor(f / 256.), 256.), mod(f, 256.)) / 255.; }
+/* 1 on a panel, falling to 0 in the joints between panels of the given size. Multiply a colour by mix(.6, 1., seams(p, n, .5)). */
+float seams(vec3 p, vec3 n, float size){ vec3 q = abs(fract(p / size + .5) - .5) * size;
+  vec3 w = mix(smoothstep(vec3(0.), vec3(.014), q), vec3(1.), step(.7, abs(n))); return w.x * w.y * w.z; }
+`;
+
+const GL_COMMON = `
+vec3 normalAt(vec3 p){ vec2 e = vec2(.0015, 0.);
+  return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
+float march(vec3 ro, vec3 rd, out float near){ float t = 0.; near = 1e9;
+  for (int i = 0; i < 120; i++){ float d = map(ro + rd * t); near = min(near, d / max(t, .001));
+    if (d < .001 * (1. + t)) return t; t += d; if (t > 80.) break; } return -1.; }
+float marchLite(vec3 ro, vec3 rd){ float t = .05;
+  for (int i = 0; i < 56; i++){ float d = map(ro + rd * t); if (d < .004 * (1. + t)) return t; t += d; if (t > 60.) break; } return -1.; }
+float shadow(vec3 p, vec3 l){ float r = 1., t = .03;
+  for (int i = 0; i < 40; i++){ float h = map(p + l * t); if (h < .001) return 0.; r = min(r, 10. * h / t); t += clamp(h, .02, .5); if (t > 24.) break; }
+  return clamp(r, 0., 1.); }
+float occlusion(vec3 p, vec3 n){ float o = 0., s = 1.;
+  for (int i = 1; i <= 5; i++){ float h = .07 * float(i); o += (h - map(p + n * h)) * s; s *= .62; }
+  return clamp(1. - 2. * o, 0., 1.); }
+/* A film-like curve: bright areas roll off instead of clipping, shadows lean cool, lights lean warm. */
+vec3 tone(vec3 c){ c *= EXPOSE; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);
+  float l = dot(c, vec3(.3, .6, .1)); return clamp(c + GRADE * (vec3(-.012, .0, .022) * (1. - l) + vec3(.02, .008, -.016) * l), 0., 1.); }
+/* Sun, sky light from above, bounce from below, a highlight and a sheen at glancing angles. */
+vec3 lit(vec3 p, vec3 n, vec3 rd, vec3 base, float gl, vec3 up, vec3 down, vec3 mirror){
+  vec3 l = normalize(SUN); float ao = occlusion(p, n), sh = shadow(p + n * .02, l), dif = max(dot(n, l), 0.) * sh;
+  vec3 sun = vec3(1., .95, .86) * 1.5;
+  vec3 c = base * (sun * dif + mix(down, up, n.y * .5 + .5) * .62 * ao);
+  vec3 h = normalize(l - rd);
+  c += sun * pow(max(dot(n, h), 0.), mix(10., 180., gl)) * sh * (.05 + gl);
+  return c + mirror * pow(1. - max(dot(n, -rd), 0.), 5.) * (.05 + .55 * gl) * ao;
+}
+`;
+
+const GL_LOOKS = {
+  /* page is the page colour, light the default surface colour, dark1 the floor in dark mode. */
+  matte: `
+vec3 surface(vec3 p, vec3 rd){ vec3 n = normalAt(p);
+  vec3 up = DARK > .5 ? vec3(.5, .56, .66) : vec3(.9, .94, 1.), down = DARK > .5 ? C1 * 1.5 + .03 : BG * .8;
+  return tone(lit(p, n, rd, paint(p, n), gloss(p), up, down, up)); }
+vec3 shade(vec3 ro, vec3 rd, vec2 px){
+  float near, t = march(ro, rd, near), tf = rd.y < -.0001 ? (FLOORY - ro.y) / rd.y : -1.;
+  vec3 l = normalize(SUN), col = BG;
+  if (t > 0. && (tf < 0. || t < tf)) col = mix(surface(ro + rd * t, rd), BG, 1. - exp(-FOG * t * t));
+  else if (tf > 0.) {
+    vec3 p = ro + rd * tf, up = vec3(0., 1., 0.); float s = shadow(p + up * .02, l), ao = occlusion(p, up);
+    if (DARK > .5) {
+      vec3 c = tone(C1 * (vec3(1.4, 1.32, 1.2) * l.y * s + vec3(.3, .34, .4) * ao));
+      vec3 rr = reflect(rd, up); float t2 = marchLite(p + up * .03, rr);
+      if (t2 > 0.) c = mix(c, surface(p + up * .03 + rr * t2, rr), (.1 + .5 * pow(1. - max(-rd.y, 0.), 3.)) * exp(-.25 * t2));
+      col = mix(c, BG, 1. - exp(-FOG * tf * tf));
+    } else col = mix(BG, BG * vec3(.5, .55, .66), (1. - s * (.4 + .6 * ao)) * .5 * exp(-.004 * tf * tf));
+  }
+  if (DARK > .5) { vec2 v = px / R - .5; col *= 1. - VIGNETTE * dot(v, v); }
+  return col + (hash(px + fract(T) * 91.7) - .5) * GRAIN;
+}`,
+  /* dark1 is the dark of the studio flags that streak the reflections. SOFT 0 is hard chrome, 1 is frosted. */
+  glass: `
+vec3 env(vec3 d){ float a = atan(d.z, d.x), y = d.y, w = mix(.012, .3, SOFT), v = 1.;
+  v -= .95 * (1. - smoothstep(.1, .1 + w, abs(y + .08 + .13 * sin(a * 2. + .5))));
+  v -= .85 * (1. - smoothstep(.14, .14 + w, abs(sin(a * 1.5 + .7)))) * smoothstep(-.25, .45, y);
+  v -= .5 * (1. - smoothstep(.05, .05 + w, abs(y - .62)));
+  return mix(C1, vec3(1.), clamp(v, 0., 1.)) * (.84 + .16 * smoothstep(-1., 1., y)); }
+vec3 film(float x){ return .5 + .5 * cos(6.2832 * (x + vec3(0., .33, .67))); }
+vec3 shade(vec3 ro, vec3 rd, vec2 px){
+  float near, t = march(ro, rd, near);
+  if (t < 0.) return mix(mix(BG, C1, .3), BG, smoothstep(0., 3. / R.y, near));
+  vec3 p = ro + rd * t, n = normalAt(p);
+  float f = pow(1. - max(dot(n, -rd), 0.), 3.);
+  vec3 inner = vec3(env(refract(rd, n, .66)).r, env(refract(rd, n, .7)).g, env(refract(rd, n, .74)).b);
+  vec3 col = mix(inner, env(reflect(rd, n)), .4 + .55 * f);
+  float lum = dot(col, vec3(.3, .6, .1));
+  col = mix(col, col * (.55 + .9 * film(dot(n, normalize(vec3(.4, .6, .3))) * .7 + f + .55)), IRI * .5 * (1. - abs(lum * 2. - 1.)));
+  col += vec3(1.) * pow(max(dot(reflect(rd, n), normalize(SUN)), 0.), 60.) * .5;
+  return clamp(col, 0., 1.) + (hash(px + fract(T) * 91.7) - .5) * GRAIN;
+}`,
+  /* dark1 is deep water, page the haze at the horizon, sky the sky overhead, light the default surface colour. */
+  sea: `
+float seaH(vec2 p){ float t = T * .5, h = 0.;
+  h += .32 * sin(dot(p, vec2(.33, .21)) + t) + .18 * sin(dot(p, vec2(-.19, .47)) * 1.6 + t * 1.3);
+  h += .34 * (fbm(p * .42 + t * .12) - .5) + .1 * (fbm(p * 1.8 - t * .25) - .5);
+  return h * CHOP; }
+vec3 sky(vec3 d){ float y = max(d.y, 0.);
+  vec3 c = mix(BG, SKY, pow(y, .55));
+  float cl = smoothstep(.5, .78, fbm(d.xz / (y + .12) * .9 + T * .01)); c = mix(c, vec3(1.), cl * .55 * smoothstep(0., .12, y));
+  return c + vec3(1., .95, .85) * pow(max(dot(d, normalize(SUN)), 0.), 90.) * .5; }
+vec3 surface(vec3 p, vec3 rd, float t){ vec3 n = normalAt(p);
+  vec3 c = tone(lit(p, n, rd, paint(p, n), gloss(p), mix(BG, SKY, .6) * 1.1, C1 * 1.3, sky(reflect(rd, n))));
+  return mix(c, BG, 1. - exp(-HAZE * t * t)); }
+vec3 shade(vec3 ro, vec3 rd, vec2 px){
+  vec3 l = normalize(SUN), col; float near, to = march(ro, rd, near);
+  if (rd.y > -.002 && to < 0.) col = sky(rd);
+  else {
+    float t = max((ro.y - .6 * CHOP) / max(-rd.y, .0001), 0.);
+    for (int i = 0; i < 56; i++){ vec3 q = ro + rd * t; float d = q.y - seaH(q.xz); if (d < .004 * t) break; t += d * .7; }
+    if (to > 0. && (to < t || rd.y > -.002)) col = surface(ro + rd * to, rd, to);
+    else {
+      vec3 p = ro + rd * t; float e = .03 + t * .006;
+      vec3 n = normalize(vec3(seaH(p.xz - vec2(e, 0.)) - seaH(p.xz + vec2(e, 0.)), 2. * e, seaH(p.xz - vec2(0., e)) - seaH(p.xz + vec2(0., e))));
+      float fr = .03 + .97 * pow(1. - max(dot(n, -rd), 0.), 5.);
+      vec3 rr = reflect(rd, normalize(mix(n, vec3(0., 1., 0.), .55))); float t2 = marchLite(p + vec3(0., .06, 0.), rr);
+      vec3 mirror = t2 > 0. ? surface(p + rr * t2, rr, t2) * .8 : sky(reflect(rd, n));
+      float crest = smoothstep(.05, .38, seaH(p.xz) / max(CHOP, .01));
+      vec3 water = mix(C1 * (.5 + .6 * max(dot(n, l), 0.)) + C1 * vec3(.1, .45, .4) * crest * .16, mirror, fr * .85);
+      water += vec3(1., .96, .88) * pow(max(dot(reflect(rd, n), l), 0.), 240.) * 1.6;
+      float wash = smoothstep(.9, .1, map(p)) * smoothstep(.35, .7, fbm(p.xz * 2.2 + T * .2));
+      water = mix(water, vec3(.94), max(smoothstep(.7, .86, fbm(p.xz * 1.3 + T * .1)) * crest * .3, wash * .85));
+      water *= .6 + .4 * shadow(p + vec3(0., .05, 0.), l);
+      col = mix(tone(water), BG, 1. - exp(-HAZE * t * t));
+    }
+  }
+  vec2 v = px / R - .5; col *= 1. - VIGNETTE * dot(v, v);
+  return col + (hash(px + fract(T) * 91.7) - .5) * GRAIN;
+}`,
+};
+
+function stage(canvas, o = {}) {
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
+  if (!gl) return null;
+  const look = o.look || 'matte';
+  const num = (v, d) => { v = v ?? d; return Number.isInteger(v) ? v + '.' : String(v); };
+  const hex = (h, d) => { h = h || d; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
+  const frag = `precision highp float;
+uniform vec2 R; uniform float T, ZOOM; uniform vec3 EYE, AT, SUN, BG, C1, C2, SKY;
+const float FLOORY = ${num(o.floor, 0)}; const float DARK = ${o.dark ? '1.' : '0.'}; const float FOG = ${num(o.fog, 0.0015)};
+const float GRAIN = ${num(o.grain, 0.03)}; const float IRI = ${num(o.iridescence, 0.6)}; const float CHOP = ${num(o.chop, 1)}; const float HAZE = ${num(o.haze, 0.00012)};
+const float EXPOSE = ${num(o.exposure, 1)}; const float GRADE = ${num(o.grade, 1)}; const float VIGNETTE = ${num(o.vignette, 0.5)}; const float SOFT = ${num(o.soft, 0.3)};
+${GL_LIB}
+${o.map || 'float map(vec3 p){ return 1e9; }'}
+${o.paint || 'vec3 paint(vec3 p, vec3 n){ return C2; }'}
+${o.gloss || `float gloss(vec3 p){ return ${num(o.shine, 0.25)}; }`}
+${GL_COMMON}
+${GL_LOOKS[look]}
+void main(){
+  vec2 uv = (gl_FragCoord.xy * 2. - R) / R.y;
+  vec3 f = normalize(AT - EYE), r = normalize(cross(f, vec3(0., 1., 0.))), u = cross(r, f);
+  gl_FragColor = vec4(clamp(shade(EYE, normalize(f * ZOOM + r * uv.x + u * uv.y), gl_FragCoord.xy), 0., 1.), 1.);
+}`;
+  const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }'));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, frag));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(prog, n);
+  const defaults = { matte: ['#ffffff', '#0b0c0e', '#d9d9d6'], glass: ['#fafafa', '#101a30', '#ffffff'], sea: ['#b9cfe0', '#0c3a63', '#dfe4e8'] }[look];
+  gl.uniform3fv(U('BG'), hex(o.page, defaults[0])); gl.uniform3fv(U('C1'), hex(o.dark1, defaults[1])); gl.uniform3fv(U('C2'), hex(o.light, defaults[2]));
+  gl.uniform3fv(U('SKY'), hex(o.sky, '#3f7fc4'));
+  gl.uniform3fv(U('EYE'), o.eye || [3, 2.2, 6]); gl.uniform3fv(U('AT'), o.at || [0, 0.8, 0]); gl.uniform3fv(U('SUN'), o.sun || [-0.6, 0.9, 0.5]);
+  gl.uniform1f(U('ZOOM'), o.zoom || 2);
+  const quality = o.quality || 0.8, still = o.still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf = 0, visible = true, t0 = performance.now();
+  function size() { const s = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
+    const w = Math.max(2, Math.round(canvas.clientWidth * s)), h = Math.max(2, Math.round(canvas.clientHeight * s));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); gl.uniform2f(U('R'), w, h); }
+  function frame() { size(); gl.uniform1f(U('T'), still ? (o.time || 0) : (performance.now() - t0) / 1000 + (o.time || 0));
+    gl.drawArrays(gl.TRIANGLES, 0, 3); if (!still && visible) raf = requestAnimationFrame(frame); }
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; cancelAnimationFrame(raf); if (visible) frame(); });
+  io.observe(canvas); addEventListener('resize', () => { if (still) frame(); });
+  frame();
+  return { stop() { cancelAnimationFrame(raf); io.disconnect(); } };
+}
+
+</script>
+<script>
+/* ------------------------------------------------------------------ the subject, in GLSL
+   One vessel and one turbine, described once and used by every rendered picture on the page. */
+const V3 = h => { const n = parseInt(h.slice(1), 16); return 'vec3(' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => (v / 255).toFixed(3)).join(', ') + ')'; };
+const INK = { orange: V3('#d83c0c'), antifoul: V3('#1c2a30'), white: V3('#e9ebe8'), deck: V3('#5a646a'), glass: V3('#0c1a22'), solar: V3('#101f33'),
+  black: V3('#14171a'), rubber: V3('#191b1d'), yellow: V3('#d98a08'), steel: V3('#7e888d'), tower: V3('#e3e6e3'), blade: V3('#f0f1ee'),
+  growth: V3('#3b3d22'), timber: V3('#a98a60'), navy: V3('#1b3a55'), suit: V3('#ef4a1a'), door: V3('#39444a'), piece: V3('#c96404') };
+
+const PARTS = `
+// ---- Kittiwake hull 01. Bow toward +x, waterline at y = 0. One unit is about 3.5 m.
+float vHull(vec3 p){ vec3 q = p; q.z = abs(q.z) - 1.25;
+  float d = sdRound(q - vec3(0., .3, 0.), vec3(3.3, .62, .46), .16);
+  d = max(d, (abs(q.z) + (.92 - q.y) * .2 - .46) * .98);                           // topsides flare out from the keel
+  d = max(d, dot(q - vec3(3.3, .92, 0.), vec3(.819, -.574, 0.)));                 // raked stem
+  return max(d, abs(q.z) * .92 + (q.x - 3.3) * .39); }                             // pointed in plan
+float vDeck(vec3 p){ return sdRound(p - vec3(-.2, 1., 0.), vec3(2.8, .1, 1.66), .04); }
+float vHouse(vec3 p){ float d = sdRound(p - vec3(-1.15, 1.47, 0.), vec3(1.25, .38, 1.08), .1);
+  return max(d, dot(p - vec3(.1, 1.2, 0.), vec3(.898, .44, 0.))); }               // front leans back
+float vBand(vec3 p){ return sdBox(p - vec3(-1.15, 1.62, 0.), vec3(1.6, .06, 1.2)); }  // the sensor slit (paint only)
+float vSolar(vec3 p){ return sdBox(p - vec3(-1.05, 1.875, 0.), vec3(.66, .035, .92)); }
+float vMast(vec3 p){ vec3 q = p; q.z = abs(q.z) - .62;
+  float d = sdCyl(q - vec3(-2.1, 2.6, 0.), .045, .78);                             // goalpost legs
+  d = min(d, sdBox(p - vec3(-2.1, 3.38, 0.), vec3(.04, .04, .68)));               // crossbar
+  d = min(d, sdSphere(q - vec3(-2.1, 3.49, 0.), .075));                            // two positioning antennas
+  vec3 r = p - vec3(-2.1, 3.56, 0.); r.xz *= rot(T * 1.4);
+  d = min(d, sdRound(r, vec3(.36, .045, .06), .03));                               // radar bar, turning
+  return min(d, sdCyl(p - vec3(-2.1, 3.46, 0.), .04, .06)); }
+float vDome(vec3 p){ return min(sdSphere(p - vec3(-2.1, 2.07, 0.), .19), sdCyl(p - vec3(-2.1, 1.9, 0.), .1, .05)); }
+float vEye(vec3 p){ vec3 q = p; q.z = abs(q.z) - .26;                              // the camera head that looks up at the blades
+  float d = sdCyl(p - vec3(1.55, 1.24, 0.), .11, .15);
+  d = min(d, sdBox(q - vec3(1.55, 1.56, 0.), vec3(.05, .2, .03)));
+  d = min(d, sdBox(p - vec3(1.55, 1.39, 0.), vec3(.07, .035, .28)));
+  return min(d, sdSphere(p - vec3(1.55, 1.72, 0.), .2)); }
+float vArm(vec3 p){ float d = sdCyl(p - vec3(.75, 1.2, -1.05), .11, .12);          // folded arm
+  d = min(d, sdCapsule(p, vec3(.75, 1.32, -1.05), vec3(2.15, 1.66, -1.05), .065));
+  d = min(d, sdCapsule(p, vec3(2.15, 1.66, -1.05), vec3(1.1, 1.92, -1.05), .055));
+  return min(d, sdRound(p - vec3(1.05, 1.92, -1.05), vec3(.11, .08, .08), .03)); }
+float vFend(vec3 p){ vec3 q = p; q.z = abs(q.z) - 1.25;
+  return min(sdRound(q - vec3(3.2, .7, 0.), vec3(.15, .27, .2), .1), sdRound(p - vec3(2.63, 1., 0.), vec3(.07, .13, 1.6), .05)); }
+float vBoll(vec3 p){ return sdCyl(vec3(abs(p.x + .2) - 2.55, p.y - 1.16, abs(p.z) - 1.5), .05, .07); }
+float vessel(vec3 p){ float d = min(min(vHull(p), vDeck(p)), min(vHouse(p), vSolar(p)));
+  d = min(d, min(min(vMast(p), vDome(p)), min(vEye(p), vArm(p)))); return min(d, min(vFend(p), vBoll(p))); }
+float box2(vec2 p, vec2 b){ vec2 e = abs(p) - b; return length(max(e, 0.)) + min(max(e.x, e.y), 0.); }
+vec4 lookHull(vec3 p, vec3 n, vec3 top, float numbered){
+  if (p.y < .04) return vec4(${INK.antifoul}, .2);
+  if (p.y < .13) return vec4(${INK.white}, .4);
+  if (p.y > .76) return vec4(${INK.rubber}, .1);                                    // rubbing strake
+  vec3 c = top * mix(.85, 1., seams(p, n, .9));
+  vec2 u = vec2((p.z > 0. ? p.x - 1.62 : 1.94 - p.x), p.y - .45);                   // the hull number, 01, on both sides
+  if (numbered > .5 && abs(p.z) > 1.4 && min(abs(box2(u, vec2(.085, .15))) - .03, box2(u - vec2(.32, 0.), vec2(.03, .18))) < 0.) c = ${INK.white};
+  return vec4(c, .45); }
+vec4 lookDeck(vec3 p, vec3 n){
+  vec3 c = ${INK.deck} * (.84 + .28 * noise(p.xz * 9.)) * mix(.78, 1., seams(p, n, .56));
+  vec2 h = abs(p.xz - vec2(.95, .95)) - vec2(.4, .4); float e = max(h.x, h.y);       // a hatch on the foredeck
+  if (n.y > .7 && abs(e) < .03) c = ${INK.yellow}; else if (n.y > .7 && e < 0.) c *= .8;
+  return vec4(c, .15); }
+vec4 lookVessel(vec3 p, vec3 n){
+  float dH = vHull(p), dD = vDeck(p), dO = vHouse(p), dS = vSolar(p), dM = vMast(p), dG = vDome(p), dE = vEye(p), dA = vArm(p), dF = vFend(p), dB = vBoll(p);
+  float m = min(min(min(dH, dD), min(dO, dS)), min(min(dM, dG), min(min(dE, dA), min(dF, dB))));
+  if (m == dF) return vec4(${INK.rubber}, .1);
+  if (m == dH) return lookHull(p, n, ${INK.orange}, 1.);
+  if (m == dS) return vec4(${INK.solar} * mix(2.4, 1., seams(p, n, .33)), .85);
+  if (m == dO) { if (vBand(p) < 0.) return vec4(${INK.glass}, .9);
+    if (abs(n.z) > .7 && abs(p.x + 1.85) < .34 && abs(p.y - 1.33) < .13) return vec4(mix(${INK.glass}, ${INK.white}, step(.5, fract(p.y * 22.))), .3);   // louvres
+    return vec4(${INK.white} * mix(.84, 1., seams(p, n, .62)), .35); }
+  if (m == dM) return vec4(p.y > 3.18 ? ${INK.black} : ${INK.white}, .3);
+  if (m == dG) return vec4(${INK.white}, .55);
+  if (m == dE) { vec3 c = vec3(1.55, 1.72, 0.);
+    if (length(p - c) < .23 && dot(normalize(p - c), vec3(.5, .866, 0.)) > .78) return vec4(${INK.glass}, .95);
+    return vec4(p.y > 1.45 ? ${INK.white} : ${INK.steel}, .4); }
+  if (m == dA) return vec4(${INK.yellow}, .35);
+  if (m == dB) return vec4(${INK.black}, .3);
+  return lookDeck(p, n);
+}
+
+// ---- A crew boat, for the before picture: wheelhouse, windows, rails, people.
+float cHouse(vec3 p){ float d = sdRound(p - vec3(-.45, 1.9, 0.), vec3(1.3, .82, 1.2), .16);
+  return max(d, dot(p - vec3(.85, 1.1, 0.), vec3(.94, .342, 0.))); }
+float cBand(vec3 p){ return sdBox(p - vec3(-.45, 2.22, 0.), vec3(1.7, .25, 1.4)); }
+float cTop(vec3 p){ float d = sdCyl(p - vec3(-1., 3.2, 0.), .06, .5);
+  vec3 r = p - vec3(-1., 3.76, 0.); r.xz *= rot(T * 1.4); d = min(d, sdRound(r, vec3(.4, .055, .075), .03));
+  vec3 q = p; q.z = abs(q.z) - .8; return min(d, sdCapsule(q, vec3(-1.35, 2.86, 0.), vec3(-.75, 2.86, 0.), .17)); }   // life rafts
+float cRail(vec3 p){ vec3 q = p; q.z = abs(q.z) - 1.56;
+  float d = sdCapsule(q, vec3(.95, 1.62, 0.), vec3(2.55, 1.62, 0.), .04);
+  float k = clamp(floor((q.x - .95) / .533 + .5), 0., 3.);
+  return min(d, sdCyl(vec3(q.x - .95 - k * .533, q.y - 1.36, q.z), .035, .26)); }
+float person(vec3 p){ return min(sdCapsule(p, vec3(0., .16, 0.), vec3(0., .46, 0.), .13), sdSphere(p - vec3(0., .71, 0.), .115)); }
+float cCrew(vec3 p){ p.y -= 1.1; return min(min(person(p - vec3(2.25, 0., .35)), person(p - vec3(1.8, 0., -.3))), person(p - vec3(2.45, 0., -.2))); }
+float crewboat(vec3 p){ float d = min(min(vHull(p), vDeck(p)), min(cHouse(p), cTop(p)));
+  return min(min(d, min(cRail(p), cCrew(p))), min(vFend(p), vBoll(p))); }
+vec4 lookCrewboat(vec3 p, vec3 n){
+  float dH = vHull(p), dD = vDeck(p), dO = cHouse(p), dT = cTop(p), dR = cRail(p), dC = cCrew(p), dF = vFend(p), dB = vBoll(p);
+  float m = min(min(min(dH, dD), min(dO, dT)), min(min(dR, dC), min(dF, dB)));
+  if (m == dF) return vec4(${INK.rubber}, .1);
+  if (m == dC) return vec4(p.y > 1.7 ? ${INK.white} : ${INK.suit}, .2);
+  if (m == dH) return lookHull(p, n, ${INK.navy}, 0.);
+  if (m == dO) return cBand(p) < 0. ? vec4(${INK.glass}, .9) : vec4(${INK.white} * mix(.84, 1., seams(p, n, .7)), .35);
+  if (m == dT || m == dR) return vec4(${INK.white}, .4);
+  if (m == dB) return vec4(${INK.black}, .3);
+  return lookDeck(p, n);
+}
+
+// ---- A turbine on its monopile. Axis at the origin.
+const float HUBY = 22.; const float BLADE = 12.5;
+float tPile(vec3 p){ return sdCyl(p - vec3(0., 1.1, 0.), 1.08, 2.3); }             // yellow transition piece
+float tPlat(vec3 p){ return sdCyl(p - vec3(0., 3.42, 0.), 1.95, .07); }
+float tRail(vec3 p){ float a = atan(p.z, p.x); a = mod(a + .1745, .349) - .1745; float r = length(p.xz);
+  float d = min(sdTorus(p - vec3(0., 3.83, 0.), 1.88, .03), sdTorus(p - vec3(0., 3.66, 0.), 1.88, .028));
+  return min(d, sdCyl(vec3(cos(a) * r - 1.88, p.y - 3.66, sin(a) * r), .03, .17)); }
+float tLand(vec3 p){ vec3 q = p; q.z = abs(q.z) - .36;                             // boat landing: two fender tubes and a ladder
+  float d = sdCyl(q - vec3(-1.4, 1.25, 0.), .08, 2.2);
+  d = min(d, sdBox(q - vec3(-1.22, 2.9, 0.), vec3(.18, .04, .04)));
+  d = min(d, sdBox(q - vec3(-1.22, 1., 0.), vec3(.18, .04, .04)));
+  d = min(d, sdBox(p - vec3(-1.27, 1.4, 0.), vec3(.03, 2.05, .2)));               // the ladder, rungs painted on
+  vec3 j = p; j.x = abs(j.x) - .42; d = min(d, sdCyl(j - vec3(0., 1.2, 1.08), .07, 2.2));   // cable tubes
+  d = min(d, sdCyl(p - vec3(.9, 4.05, 1.3), .05, .6));                             // davit crane on the platform
+  return min(d, sdCapsule(p, vec3(.9, 4.62, 1.3), vec3(1.55, 4.85, 2.15), .045)); }
+float tTower(vec3 p){ float h = clamp((p.y - 3.4) / (HUBY - 3.4), 0., 1.);
+  return max(length(p.xz) - mix(.95, .56, h), abs(p.y - (HUBY + 3.4) * .5) - (HUBY - 3.4) * .5) * .96; }
+float tHead(vec3 p){ p.y -= HUBY + .5; p.xz *= rot(YAW);
+  return min(sdRound(p - vec3(0., 0., -.8), vec3(.78, .74, 1.9), .32), sdSphere(p - vec3(0., 0., 1.55), .7)); }
+float tBlades(vec3 p, float ph){ p.y -= HUBY + .5; p.xz *= rot(YAW); vec3 q = p - vec3(0., 0., 1.7);
+  float a = atan(q.x, q.y) + T * .45 + ph; a = mod(a + 1.0472, 2.0944) - 1.0472;
+  float r = length(q.xy); vec2 b = vec2(sin(a), cos(a)) * r; float h = clamp(b.y / BLADE, 0., 1.);
+  float w = mix(.3, .09, h) + .22 * exp(-pow((h - .2) / .13, 2.));
+  return max(length(vec2(b.x, b.y - h * BLADE)) - w, abs(q.z) - .11) * .85; }
+float turbineLite(vec3 p, float ph){ return min(min(min(tPile(p), tPlat(p)), min(tTower(p), tHead(p))), tBlades(p, ph)); }
+float turbine(vec3 p, float ph){ return min(turbineLite(p, ph), min(tRail(p), tLand(p))); }
+vec4 lookTurbine(vec3 p, vec3 n, float ph){
+  float dP = tPile(p), dK = tPlat(p), dR = min(tRail(p), tLand(p)), dT = tTower(p), dN = tHead(p), dB = tBlades(p, ph);
+  float m = min(min(dP, dK), min(min(dR, dT), min(dN, dB)));
+  if (m == dB) return vec4(${INK.blade}, .4);
+  if (m == dN) return vec4(${INK.tower}, .35);
+  if (m == dT) { float j = abs(fract((p.y - 3.4) / 4.65 + .5) - .5) * 4.65;       // bolted flanges between tower sections
+    vec3 c = ${INK.tower} * mix(.7, 1., smoothstep(.02, .09, j));
+    if (p.y > 3.5 && p.y < 4.12 && p.x < 0. && abs(p.z) < .17) c = ${INK.door};
+    return vec4(c, .35); }
+  if (m == dR) return vec4(abs(p.x + 1.27) < .05 && abs(p.z) < .21 && fract(p.y / .17) > .55 ? ${INK.door} : ${INK.yellow}, .3);
+  if (m == dK) return vec4(${INK.steel}, .12);
+  return vec4(mix(${INK.growth}, ${INK.piece}, smoothstep(.1, .8, p.y + .25 * noise(p.xz * 3. + p.y * 2.))), .3);
+}
+`;
+
+/* A sea scene: one boat pushed onto the near turbine, and a field of far turbines drawn small so they fit inside the renderer's range. */
+function seaScene(boat, yaw) {
+  return {
+    map: `
+#define YAW ${yaw}
+#define BOAT ${boat}
+${PARTS}
+const vec3 TPOS = vec3(4.97, 0., 0.);
+const float FARS = .22; const vec2 FARC = vec2(13., 11.); const vec3 FARO = vec3(4.97, 0., -46.);
+vec3 vLoc(vec3 p){ p.y -= .05 * sin(T * .8); p.xy *= rot(.01 * sin(T * .6 + 1.)); return p; }
+float wash(vec3 p){ vec3 q = p; q.z = abs(q.z) - 1.3; return sdCapsule(q, vec3(-3.45, -.74, 0.), vec3(-5.8, -1.2, .25), .3); }
+vec3 farLoc(vec3 p, out float ph){ vec3 q = p - FARO;
+  float iz = clamp(floor(q.z / FARC.y + .5), -1., 1.); q.z -= FARC.y * iz; q.x += mod(iz, 2.) * FARC.x * .5;
+  float ix = clamp(floor(q.x / FARC.x + .5), -4., 4.); q.x -= FARC.x * ix; ph = ix * 1.7 + iz * 2.3; return q / FARS; }
+float map(vec3 p){ float ph; vec3 f = farLoc(p, ph);
+  vec3 v = vLoc(p); return min(min(min(BOAT(v), wash(v)), turbine(p - TPOS, 0.)), turbineLite(f, ph) * FARS); }`,
+    paint: `
+vec4 look(vec3 p, vec3 n){ vec3 v = vLoc(p); float ph; vec3 f = farLoc(p, ph);
+  float dv = BOAT(v), dt = turbine(p - TPOS, 0.), df = turbineLite(f, ph) * FARS;
+  if (dv <= dt && dv <= df) return ${boat === 'vessel' ? 'lookVessel' : 'lookCrewboat'}(v, n);
+  if (dt <= df) return lookTurbine(p - TPOS, n, 0.);
+  return lookTurbine(f, n, ph); }
+vec3 paint(vec3 p, vec3 n){ return look(p, n).rgb; }`,
+    gloss: `float gloss(vec3 p){ return look(p, vec3(0., 1., 0.)).a; }`,
+  };
+}
+/* The vessel alone on its yard blocks. */
+function yardScene(spin) {
+  return {
+    map: `
+#define YAW 0.
+${PARTS}
+float blocks(vec3 p){ return sdRound(vec3(abs(p.x) - 1.9, p.y + .52, abs(p.z) - 1.25), vec3(.3, .2, .62), .03); }
+vec3 turn(vec3 p){ p.xz *= rot(${spin}); return p; }
+float map(vec3 p){ p = turn(p); return min(vessel(p), blocks(p)); }`,
+    paint: `
+vec4 look(vec3 p, vec3 n){ p = turn(p); n = turn(n);
+  if (blocks(p) < vessel(p)) return vec4(${INK.timber} * (.75 + .45 * noise(p.xy * vec2(3., 46.))), .05);
+  return lookVessel(p, n); }
+vec3 paint(vec3 p, vec3 n){ return look(p, n).rgb; }`,
+    gloss: `float gloss(vec3 p){ return look(p, vec3(0., 1., 0.)).a; }`,
+  };
+}
+
+const phone = () => innerWidth < 900;
+const sharp = () => (window.devicePixelRatio || 1) >= 1.5 ? 0.7 : 1;
+function start(id, make) {
+  const canvas = document.getElementById(id);
+  let run = null, wasPhone = null;
+  const go = () => {
+    if (wasPhone === phone()) return;
+    wasPhone = phone(); if (run) run.stop();
+    try { run = stage(canvas, make(wasPhone)); } catch (e) { console.error(id, e.message); }
+    return run;
+  };
+  addEventListener('resize', go);
+  go();
+  return () => run;
+}
+
+/* first screen: the vessel at the turbine, mid-morning, from a drone */
+start('sea', small => Object.assign(seaScene('vessel', small ? '-1.9' : '0.'), small
+  ? { look: 'sea', eye: [-15, 8.5, 8], at: [1.6, 0.4, 0], zoom: 1.7 }
+  : { look: 'sea', eye: [-7, 6.6, 19], at: [-0.5, 2.45, 0], zoom: 3.25 },
+  { sun: [-0.5, 0.45, 0.6], page: '#8399a3', sky: '#27495f', dark1: '#0c2c38', chop: 0.6, haze: 0.00013, vignette: 0.6, quality: sharp(), time: 3 }));
+
+/* the vessel on white, turning */
+start('turn', small => Object.assign(yardScene('T * .15 + .7'),
+  { look: 'matte', page: '#ffffff', floor: -0.72, grain: 0, eye: [0, 3.9, 12.5], at: [0, 0.95, 0], zoom: small ? 2.8 : 3.8, sun: [0.3, 0.9, 0.45], quality: sharp() }));
+
+/* dusk: crew boat or Kittiwake, same turbine, same camera */
+const dusk = small => ({ look: 'sea', eye: small ? [1.2, 2.4, 19] : [-3, 2.4, 18], at: small ? [1.6, 4.6, 0] : [-3.4, 3.5, 0], zoom: small ? 2.3 : 3.4,
+  sun: [-0.8, 0.25, 0.5], page: '#d19a72', sky: '#22305a', dark1: '#0a1f2b', chop: 0.6, haze: 0.00016, vignette: 0.6, quality: 0.8, time: 3 });
+const tA = performance.now();
+const optsB = small => Object.assign(seaScene('crewboat', '0.'), dusk(small));
+start('after', small => Object.assign(seaScene('vessel', '0.'), dusk(small)));
+start('before', small => { const o = optsB(small); o.time = 3 + (performance.now() - tA) / 1000; return o; });   // keeps the two seas in step
+
+/* contact: the vessel on a dark floor, from low off the bow */
+start('floor', small => Object.assign(yardScene('.0'),
+  { look: 'matte', dark: true, page: '#06080a', dark1: '#0b0f12', fog: 0.004, grain: 0.03, vignette: 2.9, floor: -0.72,
+    eye: small ? [9.5, 0.4, 9] : [9, 0.5, 8], at: [0.2, small ? 2.3 : 2.0, 0], zoom: small ? 1.9 : 3.3, sun: [0.3, 1, 0.45], exposure: 1.9, quality: sharp() }));
+
+/* ------------------------------------------------------------------ the small point drawings
+   noise() and the projection are from the line-drawing kit; each drawing is points only. */
+function fit(canvas, cssHeight) {
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(cssHeight * dpr);
+  const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { g, W, H: cssHeight };
+}
+function noise(seed = 1) {
+  const hash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+    n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const s = t => t * t * (3 - 2 * t);
+  const v = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = s(x - xi), fy = s(y - yi);
+    return (hash(xi, yi) * (1 - fx) + hash(xi + 1, yi) * fx) * (1 - fy) + (hash(xi, yi + 1) * (1 - fx) + hash(xi + 1, yi + 1) * fx) * fy; };
+  return (x, y, oct = 3) => { let a = 0, amp = 0.5, f = 1; for (let i = 0; i < oct; i++) { a += v(x * f, y * f) * amp; f *= 2; amp *= 0.5; } return a; };
+}
+const DOT = { dim: 'rgba(214,226,229,.3)', mid: 'rgba(214,226,229,.62)', pale: '#e8eff0', hot: '#ff6a2b' };
+/* pts: [x, y, z, ink, radius]. The object is about 1 unit in radius. */
+function points(g, W, H, pts, o) {
+  const ry = o.ry || 0, rx = o.rx ?? 0.35, dist = o.dist || 5, cx = o.cx ?? W / 2, cy = o.cy ?? H / 2;
+  const cr = Math.cos(ry), sr = Math.sin(ry), cx_ = Math.cos(rx), sx_ = Math.sin(rx);
+  for (const [x0, y0, z0, ink, rad] of pts) {
+    const x = x0 * cr + z0 * sr, z1 = -x0 * sr + z0 * cr, y = y0 * cx_ - z1 * sx_, z = y0 * sx_ + z1 * cx_, k = dist / (dist + z);
+    g.fillStyle = DOT[ink]; g.beginPath(); g.arc(cx + x * k * o.scale, cy - y * k * o.scale, (rad || 1) * k, 0, 6.2832); g.fill();
+  }
+}
+
+const swell = noise(11);
+function drawFarm(g, W, H, t) {                                     // 40 turbines, and the vessel going round them
+  const pts = [], sea = (x, z) => (swell(x * 1.4 + t * 0.12, z * 1.4 + 3) - 0.45) * 0.3;
+  for (let i = 0; i < 34; i++) for (let k = 0; k < 15; k++) { const x = -2.4 + i * 4.8 / 33, z = -1.25 + k * 2.5 / 14; pts.push([x, sea(x, z), z, 'dim', 0.9]); }
+  const at = n => { const row = Math.floor(n / 8), col = row % 2 ? 7 - n % 8 : n % 8; return [-1.75 + col * 0.5, -0.92 + row * 0.46]; };
+  for (let n = 0; n < 40; n++) { const [x, z] = at(n), y = sea(x, z); for (let s = 1; s <= 3; s++) pts.push([x, y + s * 0.09, z, 'pale', 1.45]); }
+  const u = (t * 0.55) % 40, a = at(Math.floor(u)), b = at((Math.floor(u) + 1) % 40), f = Math.min(1, (u % 1) * 1.6);   // goes, then waits at the turbine
+  const vx = a[0] + (b[0] - a[0]) * f - 0.09, vz = a[1] + (b[1] - a[1]) * f + 0.09;
+  pts.push([vx, sea(vx, vz) + 0.03, vz, 'hot', 3.4]);
+  points(g, W, H, pts, { ry: 0.42, rx: 0.6, scale: W / 4.1, dist: 7, cy: H * 0.5 });
+}
+
+const HULLPTS = (() => {                                            // the vessel as points along its edges
+  const pts = [], line = (a, b, n, ink, r) => { for (let i = 0; i <= n; i++) { const f = i / n; pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, ink, r]); } };
+  for (const s of [-1, 1]) {
+    const z = s * 0.42;
+    for (const y of [-0.12, 0.1]) { line([-1.1, y, z - 0.15], [0.78, y, z - 0.15], 22, 'mid', 1); line([-1.1, y, z + 0.15], [0.78, y, z + 0.15], 22, 'mid', 1);
+      line([0.78, y, z - 0.15], [1.12, y, z], 5, 'mid', 1); line([0.78, y, z + 0.15], [1.12, y, z], 5, 'mid', 1); line([-1.1, y, z - 0.15], [-1.1, y, z + 0.15], 4, 'mid', 1); }
+    line([-0.7, 0.62, s * 0.21], [-0.7, 1.15, s * 0.21], 7, 'pale', 1);     // mast leg
+  }
+  for (const z of [-0.55, 0.55]) line([-1.02, 0.16, z], [0.88, 0.16, z], 24, 'pale', 1.1);                         // deck edge
+  line([-1.02, 0.16, -0.55], [-1.02, 0.16, 0.55], 12, 'pale', 1.1); line([0.88, 0.16, -0.55], [0.88, 0.16, 0.55], 12, 'pale', 1.1);
+  for (const y of [0.2, 0.44]) for (const z of [-0.36, 0.36]) line([-0.8, y, z], [0.02, y, z], 11, 'pale', 1);      // deckhouse
+  for (const x of [-0.8, 0.02]) for (const y of [0.2, 0.44]) line([x, y, -0.36], [x, y, 0.36], 8, 'pale', 1);
+  line([-0.7, 1.15, -0.21], [-0.7, 1.15, 0.21], 6, 'pale', 1);
+  pts.push([0.52, 0.42, 0, 'hot', 2.6]);                                                                             // the camera head
+  return pts;
+})();
+function drawCrew(g, W, H, t) { points(g, W, H, HULLPTS, { ry: 0.6 + t * 0.25, rx: 0.3, scale: Math.min(W / 3, H * 0.62), dist: 5, cy: H * 0.66 }); }
+
+function drawJobs(g, W, H, t) {
+  const blade = [], L = 2, s0 = 0.5 - 0.5 * Math.cos(t * 0.7);                                                       // the blade, and the line that passes along it
+  for (let i = 0; i <= 46; i++) { const h = i / 46, w = 0.05 + 0.1 * (1 - h) + 0.12 * Math.exp(-(((h - 0.2) / 0.14) ** 2));
+    const hot = Math.abs(h - s0) < 0.012, n = hot ? 8 : 3;
+    for (let k = 0; k <= n; k++) blade.push([-L / 2 + h * L, w * 0.5 - w * 1.5 * k / n, 0, hot ? 'hot' : h < s0 ? 'pale' : 'mid', hot ? 1.5 : k % 3 ? 0.9 : 1.2]); }
+  points(g, W, H, blade, { ry: 0, rx: 0, scale: W * 0.27, dist: 6, cx: W * 0.31, cy: H * 0.42 });
+  const ring = [], N = 30, now = Math.floor(t * 2.2) % (N + 6);                                                      // the flange: bolts checked one at a time
+  for (let i = 0; i < N; i++) { const a = i / N * 6.2832;
+    ring.push([Math.cos(a), 0, Math.sin(a), i === now ? 'hot' : i < now ? 'pale' : 'dim', i === now ? 3.2 : 1.7]);
+    ring.push([Math.cos(a) * 0.82, 0, Math.sin(a) * 0.82, 'dim', 0.9]); ring.push([Math.cos(a) * 0.82, 0.6, Math.sin(a) * 0.82, 'dim', 0.9]); }
+  points(g, W, H, ring, { ry: -1.2, rx: 0.55, scale: Math.min(W * 0.15, H * 0.36), dist: 6, cx: W * 0.82, cy: H * 0.62 });
+}
+
+function drawHull(g, W, H, t) {                                                                                      // frames going up, stern to bow
+  const pts = [], F = 15, built = (t * 1.3) % (F + 7);
+  for (let j = 0; j < F; j++) { const x = -1.3 + j * 2.6 / (F - 1), fine = Math.min(1, (F - 1 - j) / 2.5 + 0.2), ink = j < Math.floor(built) ? 'pale' : j === Math.floor(built) ? 'hot' : 'dim';
+    for (const s of [-1, 1]) for (let k = 0; k <= 10; k++) { const a = Math.PI * k / 10; pts.push([x, -0.05 - Math.sin(a) * 0.3 * (0.6 + 0.4 * fine), s * 0.5 + Math.cos(a) * 0.19 * fine, ink, ink === 'dim' ? 0.9 : 1.35]); }
+    for (let k = 0; k <= 8; k++) pts.push([x, -0.05, -0.31 + k * 0.62 / 8, ink, ink === 'dim' ? 0.8 : 1.2]); }
+  for (let i = 0; i <= 30; i++) for (const z of [-0.5, 0.5]) pts.push([-1.4 + i * 2.8 / 30, -0.5, z, 'dim', 0.8]);                                                   // the slip it stands on
+  points(g, W, H, pts, { ry: 0.7, rx: 0.4, scale: W / 3.1, dist: 6, cy: H * 0.4 });
+}
+
+(function () {
+  const drawings = [['pt-farm', drawFarm], ['pt-crew', drawCrew], ['pt-jobs', drawJobs], ['pt-hull', drawHull]].map(([id, fn]) => ({ c: document.getElementById(id), fn }));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let seen = false, raf = 0;
+  function frame(now) {
+    for (const d of drawings) { const { g, W, H } = fit(d.c, d.c.clientHeight); g.clearRect(0, 0, W, H); d.fn(g, W, H, calm ? 7.3 : now / 1000 + 7.3); }
+    if (seen && !calm) raf = requestAnimationFrame(frame);
+  }
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; cancelAnimationFrame(raf); if (seen) frame(performance.now()); }).observe(document.getElementById('numbers'));
+  addEventListener('resize', () => { if (!seen || calm) frame(performance.now()); });
+  frame(performance.now());
+})();
+
+/* ------------------------------------------------------------------ the page */
+/* the headline fills the content width, in one line on a desk and two on a phone */
+function fitClaim() {
+  const h = document.getElementById('claim'), wide = h.parentElement.clientWidth;
+  h.style.fontSize = '100px';
+  const spans = [...h.querySelectorAll('span')];
+  const r = document.createRange(), width = n => { r.selectNodeContents(n); return r.getBoundingClientRect().width; };
+  const w = phone() ? Math.max(...spans.map(width)) : width(h);
+  h.style.fontSize = (100 * wide / w).toFixed(2) + 'px';
+}
+fitClaim(); addEventListener('resize', fitClaim);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitClaim);
+
+/* nav ink follows the section under it */
+(function () {
+  const nav = document.getElementById('nav'), bands = [...document.querySelectorAll('[data-ink]')];
+  function ink() { const b = bands.find(s => { const r = s.getBoundingClientRect(); return r.top <= 36 && r.bottom > 36; });
+    nav.classList.toggle('on-white', !!b && b.dataset.ink === 'dark'); }
+  addEventListener('scroll', ink, { passive: true }); addEventListener('resize', ink); ink();
+})();
+
+/* the handle */
+(function () {
+  const box = document.getElementById('swap'), input = document.getElementById('cutter');
+  const set = () => box.style.setProperty('--cut', input.value + '%');
+  input.addEventListener('input', set); set();
+})();
+
+/* the form is not wired to anything yet, and says so */
+document.getElementById('write').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, out = document.getElementById('sent');
+  if (!f.name.value.trim() || !f.email.validity.valid || !f.email.value) { out.textContent = 'Add your name and an email address.'; return; }
+  out.textContent = 'Not sent. This form is not connected yet.';
+});
+</script>
+</body>
+</html>

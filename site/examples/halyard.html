@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halyard: minus-80 cold storage for pharma distributors</title>
+<meta name="description" content="Halyard runs minus-80 freezers for pharma distributors at three sites: Leiden, Cork and Raleigh. Every unit is monitored and an alarm reaches a person in under a minute.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Source+Serif+4:ital,opsz,wght@1,8..60,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0c1a22;        /* near-black with a little cold green-blue: type on white */
+  --slate: #5a6a74;      /* grey-blue for sentences on white */
+  --black: #050608;      /* the dark world */
+  --tile: #101216;
+  --deep: #07090f;
+  --dim: #9aa3ab;        /* grey type on black */
+  --amber: #ffb224;      /* the one accent: only inside the square-built pictures */
+  --sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Source Serif 4", Georgia, serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 16px/1.5 var(--sans); color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible, button:focus-visible, input:focus-visible + span { outline: 2px solid currentColor; outline-offset: 3px; }
+h1, h2, p { margin: 0; }
+h1, h2, .lede, .band p { text-wrap: balance; }
+canvas { display: block; }
+mark { background: #fff1d0; color: var(--ink); padding: 0 .25em; font-weight: 400; }
+.on-dark mark { background: none; color: var(--amber); padding: 0; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; background: #fff; padding: 8px 12px; z-index: 10; }
+
+/* utility strip and nav */
+.strip { height: 28px; background: #000; color: #fff; font-size: 13px; display: flex; align-items: center; gap: 28px; padding: 0 80px; }
+.strip a:hover, .nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.nav { height: 60px; background: #fff; display: flex; align-items: center; padding: 0 80px; font-size: 15px; }
+.logo { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 500; letter-spacing: -0.01em; margin-right: 44px; }
+.logo:hover { text-decoration: none !important; }
+.nav .links { display: flex; gap: 30px; }
+.nav .links.far { margin-left: auto; }
+.nav .links a:last-child.visit { font-weight: 500; }
+
+/* first screen */
+.hero { position: relative; height: calc(100svh - 88px); min-height: 640px; max-height: 980px; background: var(--black); color: #fff; overflow: hidden; }
+.hero canvas.scene { position: absolute; inset: 0; width: 100%; height: 100%; filter: grayscale(1) contrast(1.08); }
+.hero .copy { position: absolute; left: 80px; bottom: 54px; width: 560px; }
+h1 { font-size: 52px; font-weight: 400; letter-spacing: -0.016em; line-height: 1.14; }
+.pill { display: inline-flex; align-items: center; height: 44px; padding: 0 24px; border-radius: 22px; background: #fff; color: var(--ink); font: 500 13px/1 var(--sans); border: 0; cursor: pointer; transition: background .15s; }
+.pill:hover { background: #dfe4e8; }
+.hero .pill { margin-top: 30px; }
+.cue { display: flex; align-items: center; gap: 12px; margin-top: 30px; font-size: 14px; color: #d5dade; }
+.cue::before { content: ""; width: 1px; height: 30px; background: rgba(255,255,255,.55); }
+.tiles { position: absolute; right: 80px; bottom: 54px; width: 400px; display: grid; gap: 16px; }
+.tile { position: relative; display: grid; grid-template-columns: 190px 1fr; height: 154px; background: var(--tile); color: #fff; text-align: left; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.tile canvas { width: 190px; height: 154px; }
+.tile .words { padding: 15px 16px 12px 4px; display: flex; flex-direction: column; }
+.tile .label { font-size: 13px; color: var(--dim); }
+.tile .say { font-size: 15px; line-height: 1.32; margin-top: 9px; }
+.tile .note { font-size: 11.5px; line-height: 1.3; margin-top: auto; }
+.tile .go { position: absolute; right: 12px; top: 12px; width: 24px; height: 24px; border: 1px solid rgba(255,255,255,.4); border-radius: 50%; display: grid; place-items: center; transition: background .15s, color .15s; }
+.tile .go svg { width: 10px; height: 10px; }
+.tile:hover .go { background: #fff; color: var(--tile); }
+
+/* white sections */
+.wrap { width: min(1176px, calc(100% - 48px)); margin: 0 auto; }
+.white { padding: 100px 0 92px; }
+h2 { font-size: 63px; font-weight: 400; letter-spacing: -0.024em; line-height: 1.07; text-align: center; }
+.lede { font-size: 21px; line-height: 1.45; color: var(--slate); text-align: center; max-width: 660px; margin: 30px auto 0; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 64px; }
+.shot { position: relative; background: var(--deep); margin: 0; overflow: hidden; }
+.shot canvas { width: 100%; aspect-ratio: 381 / 286; }
+.shot canvas.gl { filter: grayscale(1) contrast(1.08); }
+.shot figcaption { position: absolute; left: 18px; bottom: 14px; font-size: 17px; color: #fff; }
+.small { font-size: 14px; color: var(--slate); text-align: center; margin-top: 26px; }
+
+/* black band */
+.band { background: var(--black); color: #fff; overflow: hidden; }
+.band .wrap { position: relative; display: flex; align-items: center; min-height: 380px; padding: 72px 0; }
+.band p { font: italic 400 29px/1.3 var(--serif); max-width: 600px; position: relative; z-index: 1; }
+.band svg { position: absolute; right: -36px; top: 50%; width: 520px; height: 520px; transform: translateY(-50%); }
+
+/* numbers */
+.figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 64px; }
+.fig { background: var(--deep); color: #fff; padding: 16px 16px 26px; }
+.fig canvas { width: 100%; height: 130px; }
+.fig .names { display: grid; grid-template-columns: repeat(3, 1fr); font-size: 13px; color: var(--dim); text-align: center; margin-top: -22px; height: 22px; }
+.fig .num { font-size: 64px; font-weight: 400; letter-spacing: -0.03em; line-height: 1; margin: 30px 0 0 10px; }
+.fig .num small { font-size: 30px; letter-spacing: -0.01em; margin-left: 4px; color: #d5dade; }
+.fig .line { font-size: 17px; margin: 14px 0 0 10px; color: #d5dade; }
+.source { font-size: 15px; line-height: 1.55; color: var(--slate); margin-top: 28px; max-width: 780px; }
+.source span { color: var(--ink); }
+.source a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* the end */
+.end { background: var(--black); color: #fff; padding: 84px 0 36px; }
+.end .wrap { display: grid; grid-template-columns: 1fr 400px; gap: 40px; align-items: center; }
+.end h2 { font-size: 52px; letter-spacing: -0.016em; line-height: 1.14; text-align: left; }
+.end fieldset { border: 0; padding: 0; margin: 0; }
+.end legend { font-size: 13px; color: var(--dim); padding: 0; margin-bottom: 10px; }
+.sites { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: #23272e; }
+.sites label { background: var(--tile); display: block; cursor: pointer; }
+.sites input { position: absolute; opacity: 0; }
+.sites span { display: flex; align-items: center; gap: 9px; height: 52px; padding: 0 14px; font-size: 15px; }
+.sites span::before { content: ""; width: 7px; height: 7px; background: #3a4048; }
+.sites input:checked + span { background: #1b1f25; }
+.sites input:checked + span::before { background: #fff; }
+.end .pill { margin-top: 16px; }
+.end .addr { font-size: 13px; margin-top: 14px; }
+.foot { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 20px; font-size: 13px; color: var(--dim); border-top: 1px solid #1d2026; padding-top: 22px; margin-top: 52px; }
+
+@media (max-width: 1020px) {
+  .strip, .nav { padding: 0 24px; }
+  .nav .links.near { display: none; }
+  .hero { height: auto; max-height: none; min-height: 0; }
+  .hero canvas.scene { position: relative; height: 520px; }
+  .hero .copy { left: 24px; right: 24px; width: auto; top: 0; bottom: auto; height: 520px; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 28px; }
+  .tiles { position: static; width: auto; padding: 16px 24px 28px; grid-template-columns: 1fr 1fr; }
+  h2 { font-size: 46px; }
+  .white { padding: 88px 0 80px; }
+  .band svg { opacity: .5; }
+  .end .wrap { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .strip { gap: 20px; }
+  .nav .links.far a:not(.visit) { display: none; }
+  .logo { margin-right: 0; }
+  .hero canvas.scene, .hero .copy { height: 500px; }
+  h1 { font-size: 35px; }
+  .hero .pill { margin-top: 22px; }
+  .cue { display: none; }
+  .tiles { grid-template-columns: 1fr; padding: 16px; }
+  .tile { grid-template-columns: 150px 1fr; }
+  .tile canvas { width: 150px; }
+  h2 { font-size: 32px; }
+  .lede { font-size: 18px; margin-top: 20px; }
+  .three, .figs { grid-template-columns: 1fr; margin-top: 44px; }
+  .white { padding: 68px 0 64px; }
+  .band .wrap { min-height: 0; padding: 64px 0 250px; }
+  .band p { font-size: 24px; }
+  .band svg { width: 330px; height: 330px; right: -60px; top: auto; bottom: -110px; transform: none; opacity: 1; }
+  .end { padding: 64px 0 32px; }
+  .end h2 { font-size: 35px; }
+  .foot { flex-direction: column; margin-top: 44px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#storage">Skip to the page</a>
+
+<div class="strip">
+  <a href="#visit">Leiden</a><a href="#visit">Cork</a><a href="#visit">Raleigh</a>
+</div>
+<header class="nav">
+  <a class="logo" href="#top" aria-label="Halyard, home">
+    <svg width="19" height="19" viewBox="0 0 19 19" aria-hidden="true">
+      <g fill="#0c1a22"><rect x="0" y="0" width="3" height="3"/><rect x="0" y="4" width="3" height="3"/><rect x="0" y="8" width="3" height="3"/><rect x="0" y="12" width="3" height="3"/><rect x="0" y="16" width="3" height="3"/><rect x="16" y="0" width="3" height="3"/><rect x="16" y="4" width="3" height="3"/><rect x="16" y="8" width="3" height="3"/><rect x="16" y="12" width="3" height="3"/><rect x="16" y="16" width="3" height="3"/><rect x="4" y="8" width="3" height="3"/><rect x="12" y="8" width="3" height="3"/></g>
+      <rect x="8" y="8" width="3" height="3" fill="#f59e0b"/>
+    </svg>
+    Halyard
+  </a>
+  <nav class="links near" aria-label="Sections">
+    <a href="#storage">Storage</a><a href="#drill">Alarm drill</a><a href="#figures">Monitoring</a>
+  </nav>
+  <nav class="links far" aria-label="Visit">
+    <a href="#audits">Audits</a><a href="#visit">Sites</a><a class="visit" href="#visit">Book a site visit</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <canvas class="scene" id="hall" role="img" aria-label="A render, in black and white, of a freezer hall at night. Two rows of upright minus-80 freezers face each other across an aisle and repeat into the dark. Each door has a small lit display reading about minus 80. Cable trays run above both rows, and the far end of the aisle is lit."></canvas>
+  <div class="copy">
+    <h1>Minus-80 cold storage for pharma distributors</h1>
+    <div><a class="pill" href="#visit">Book a site visit</a></div>
+    <p class="cue">Three sites, further down</p>
+  </div>
+  <div class="tiles on-dark">
+    <a class="tile" href="#storage">
+      <canvas id="unit" role="img" aria-label="An upright freezer built from small squares, its door display in amber."></canvas>
+      <span class="words">
+        <span class="label">Storage</span>
+        <span class="say">Minus-80 freezers in Leiden, Cork and Raleigh.</span>
+      </span>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 8 8 2M3.5 2H8v4.5"/></svg></span>
+    </a>
+    <button class="tile" id="drill" type="button" aria-describedby="drill-say">
+      <canvas id="trace" role="img" aria-label="A chart built from small squares: one freezer's temperature, reading by reading, with the alarm line above it."></canvas>
+      <span class="words">
+        <span class="label">Alarm drill</span>
+        <span class="say" id="drill-say" aria-live="polite">Every unit is monitored. Trip a sample alarm.</span>
+        <span class="note"><mark>[PLACEHOLDER: timings from a real drill]</mark></span>
+      </span>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 10 10" fill="currentColor"><path d="M3 1.6 8.2 5 3 8.4z"/></svg></span>
+    </button>
+  </div>
+</section>
+
+<section class="white" id="storage">
+  <div class="wrap">
+    <h2>Three sites.<br>Every freezer at minus 80.</h2>
+    <p class="lede">We run cold storage for pharma distributors in Leiden, Cork and Raleigh. Every unit is monitored, and an alarm reaches a person in under a minute.</p>
+    <div class="three">
+      <figure class="shot">
+        <canvas class="gl" id="row" role="img" aria-label="A render of one row of freezers seen from above: the tops, a signal lamp on each, and a probe cable rising from each unit to the tray overhead."></canvas>
+        <figcaption>A row, from above</figcaption>
+      </figure>
+      <figure class="shot">
+        <canvas id="probes" role="img" aria-label="Five freezers in a row built from small squares, a cable from each to a tray above, each door display in amber."></canvas>
+        <figcaption>Every unit is monitored</figcaption>
+      </figure>
+      <figure class="shot">
+        <canvas class="gl" id="door" role="img" aria-label="A render of one freezer door, close: the handle, an asset tag, and the display reading minus 80."></canvas>
+        <figcaption>One door, close</figcaption>
+      </figure>
+    </div>
+    <p class="small">These pictures are renders. We can't publish photographs of the halls yet.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <p>You sign off on where the product is kept, so see where it's kept. Walk an aisle in Leiden, Cork or Raleigh. Bring your own auditor if you like.</p>
+    <svg viewBox="0 0 5 5" aria-hidden="true" shape-rendering="crispEdges">
+      <g fill="#f2f4f5"><rect x=".06" y=".06" width=".88" height=".88"/><rect x=".06" y="1.06" width=".88" height=".88"/><rect x=".06" y="2.06" width=".88" height=".88"/><rect x=".06" y="3.06" width=".88" height=".88"/><rect x=".06" y="4.06" width=".88" height=".88"/><rect x="4.06" y=".06" width=".88" height=".88"/><rect x="4.06" y="1.06" width=".88" height=".88"/><rect x="4.06" y="2.06" width=".88" height=".88"/><rect x="4.06" y="3.06" width=".88" height=".88"/><rect x="4.06" y="4.06" width=".88" height=".88"/><rect x="1.06" y="2.06" width=".88" height=".88"/><rect x="3.06" y="2.06" width=".88" height=".88"/></g>
+      <rect x="2.06" y="2.06" width=".88" height=".88" fill="#ffb224"/>
+    </svg>
+  </div>
+</section>
+
+<section class="white" id="figures">
+  <div class="wrap">
+    <h2>Three figures.<br>Check each one on site.</h2>
+    <div class="figs">
+      <div class="fig">
+        <canvas id="c-temp" role="img" aria-label="A chart built from small squares: a level run of temperature readings."></canvas>
+        <p class="num">&minus;80<small>&deg;C</small></p>
+        <p class="line">In every freezer, at every site.</p>
+      </div>
+      <div class="fig">
+        <canvas id="c-sites" role="img" aria-label="Three groups of small squares, each laid out as two rows of freezers with an aisle between."></canvas>
+        <div class="names" aria-hidden="true"><span>Leiden</span><span>Cork</span><span>Raleigh</span></div>
+        <p class="num">3</p>
+        <p class="line">Sites. Two in Europe, one in North Carolina.</p>
+      </div>
+      <div class="fig">
+        <canvas id="c-min" role="img" aria-label="Sixty small blocks, one for each second of a minute. Fifty-nine fill; the sixtieth, in amber, is the limit."></canvas>
+        <p class="num">&lt;&thinsp;60<small>s</small></p>
+        <p class="line">From an alarm to a person.</p>
+      </div>
+    </div>
+    <p class="source" id="audits"><span>Each site is audited.</span> <mark>[PLACEHOLDER: the standard each site is audited against, who audited it and when, with links to the certificates]</mark> <a href="#visit">Ask for the audit reports when you book</a>. The first chart is drawn from sample readings.</p>
+  </div>
+</section>
+</main>
+
+<footer class="end on-dark" id="visit">
+  <div class="wrap">
+    <h2>Come and stand in one.</h2>
+    <div id="book">
+      <fieldset>
+        <legend>Which site?</legend>
+        <div class="sites">
+          <label><input type="radio" name="site" value="Leiden" checked><span>Leiden</span></label>
+          <label><input type="radio" name="site" value="Cork"><span>Cork</span></label>
+          <label><input type="radio" name="site" value="Raleigh"><span>Raleigh</span></label>
+        </div>
+      </fieldset>
+      <a class="pill" id="book-link" href="mailto:?subject=Site%20visit%20to%20Halyard%20Leiden">Book a site visit</a>
+      <p class="addr"><mark>[PLACEHOLDER: the address the visit request should go to, and each site's street address]</mark></p>
+    </div>
+    <div class="foot"><span>Halyard. Minus-80 cold storage in Leiden, Cork and Raleigh.</span><span>The pictures on this page are renders.</span></div>
+  </div>
+</footer>
+
+<script>
+/* ================= Rendered 3D (assets/gl.js from the skill, unchanged) ================= */
+const GL_LIB = `
+float sdSphere(vec3 p, float r){ return length(p) - r; }
+float sdBox(vec3 p, vec3 b){ vec3 q = abs(p) - b; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.); }
+float sdRound(vec3 p, vec3 b, float r){ return sdBox(p, b - r) - r; }
+float sdTorus(vec3 p, float R, float r){ return length(vec2(length(p.xz) - R, p.y)) - r; }
+float sdCyl(vec3 p, float r, float h){ vec2 d = vec2(length(p.xz) - r, abs(p.y) - h); return min(max(d.x, d.y), 0.) + length(max(d, 0.)); }
+float sdCapsule(vec3 p, vec3 a, vec3 b, float r){ vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba * h) - r; }
+float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
+float fbm(vec2 p){ float a = 0., w = .5; for (int i = 0; i < 5; i++){ a += w * noise(p); p = p * 2.03 + 7.1; w *= .5; } return a; }
+vec3 hex(int c){ float f = float(c); return vec3(floor(f / 65536.), mod(floor(f / 256.), 256.), mod(f, 256.)) / 255.; }
+float seams(vec3 p, vec3 n, float size){ vec3 q = abs(fract(p / size + .5) - .5) * size;
+  vec3 w = mix(smoothstep(vec3(0.), vec3(.014), q), vec3(1.), step(.7, abs(n))); return w.x * w.y * w.z; }
+`;
+const GL_COMMON = `
+vec3 normalAt(vec3 p){ vec2 e = vec2(.0015, 0.);
+  return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
+float march(vec3 ro, vec3 rd, out float near){ float t = 0.; near = 1e9;
+  for (int i = 0; i < 120; i++){ float d = map(ro + rd * t); near = min(near, d / max(t, .001));
+    if (d < .001 * (1. + t)) return t; t += d; if (t > 80.) break; } return -1.; }
+float marchLite(vec3 ro, vec3 rd){ float t = .05;
+  for (int i = 0; i < 56; i++){ float d = map(ro + rd * t); if (d < .004 * (1. + t)) return t; t += d; if (t > 60.) break; } return -1.; }
+float shadow(vec3 p, vec3 l){ float r = 1., t = .03;
+  for (int i = 0; i < 40; i++){ float h = map(p + l * t); if (h < .001) return 0.; r = min(r, 10. * h / t); t += clamp(h, .02, .5); if (t > 24.) break; }
+  return clamp(r, 0., 1.); }
+float occlusion(vec3 p, vec3 n){ float o = 0., s = 1.;
+  for (int i = 1; i <= 5; i++){ float h = .07 * float(i); o += (h - map(p + n * h)) * s; s *= .62; }
+  return clamp(1. - 2. * o, 0., 1.); }
+vec3 tone(vec3 c){ c *= EXPOSE; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);
+  float l = dot(c, vec3(.3, .6, .1)); return clamp(c + GRADE * (vec3(-.012, .0, .022) * (1. - l) + vec3(.02, .008, -.016) * l), 0., 1.); }
+vec3 lit(vec3 p, vec3 n, vec3 rd, vec3 base, float gl, vec3 up, vec3 down, vec3 mirror){
+  vec3 l = normalize(SUN); float ao = occlusion(p, n), sh = shadow(p + n * .02, l), dif = max(dot(n, l), 0.) * sh;
+  vec3 sun = vec3(1., .95, .86) * 1.5;
+  vec3 c = base * (sun * dif + mix(down, up, n.y * .5 + .5) * .62 * ao);
+  vec3 h = normalize(l - rd);
+  c += sun * pow(max(dot(n, h), 0.), mix(10., 180., gl)) * sh * (.05 + gl);
+  return c + mirror * pow(1. - max(dot(n, -rd), 0.), 5.) * (.05 + .55 * gl) * ao;
+}
+`;
+const GL_MATTE = `
+vec3 surface(vec3 p, vec3 rd){ vec3 n = normalAt(p);
+  vec3 up = DARK > .5 ? vec3(.5, .56, .66) : vec3(.9, .94, 1.), down = DARK > .5 ? C1 * 1.5 + .03 : BG * .8;
+  return tone(lit(p, n, rd, paint(p, n), gloss(p), up, down, up)); }
+vec3 shade(vec3 ro, vec3 rd, vec2 px){
+  float near, t = march(ro, rd, near), tf = rd.y < -.0001 ? (FLOORY - ro.y) / rd.y : -1.;
+  vec3 l = normalize(SUN), col = BG;
+  if (t > 0. && (tf < 0. || t < tf)) col = mix(surface(ro + rd * t, rd), BG, 1. - exp(-FOG * t * t));
+  else if (tf > 0.) {
+    vec3 p = ro + rd * tf, up = vec3(0., 1., 0.); float s = shadow(p + up * .02, l), ao = occlusion(p, up);
+    if (DARK > .5) {
+      vec3 c = tone(C1 * (vec3(1.4, 1.32, 1.2) * l.y * s + vec3(.3, .34, .4) * ao));
+      vec3 rr = reflect(rd, up); float t2 = marchLite(p + up * .03, rr);
+      if (t2 > 0.) c = mix(c, surface(p + up * .03 + rr * t2, rr), (.1 + .5 * pow(1. - max(-rd.y, 0.), 3.)) * exp(-.25 * t2));
+      col = mix(c, BG, 1. - exp(-FOG * tf * tf));
+    } else col = mix(BG, BG * vec3(.5, .55, .66), (1. - s * (.4 + .6 * ao)) * .5 * exp(-.004 * tf * tf));
+  }
+  if (DARK > .5) { vec2 v = px / R - .5; col *= 1. - VIGNETTE * dot(v, v); }
+  return col + (hash(px + fract(T) * 91.7) - .5) * GRAIN;
+}`;
+function stage(canvas, o = {}) {
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
+  if (!gl) return null;
+  const num = (v, d) => { v = v ?? d; return Number.isInteger(v) ? v + '.' : String(v); };
+  const hex = (h, d) => { h = h || d; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
+  const frag = `precision highp float;
+uniform vec2 R; uniform float T, ZOOM; uniform vec3 EYE, AT, SUN, BG, C1, C2, SKY;
+const float FLOORY = ${num(o.floor, 0)}; const float DARK = ${o.dark ? '1.' : '0.'}; const float FOG = ${num(o.fog, 0.0015)};
+const float GRAIN = ${num(o.grain, 0.03)}; const float IRI = ${num(o.iridescence, 0.6)}; const float CHOP = ${num(o.chop, 1)}; const float HAZE = ${num(o.haze, 0.00012)};
+const float EXPOSE = ${num(o.exposure, 1)}; const float GRADE = ${num(o.grade, 1)}; const float VIGNETTE = ${num(o.vignette, 0.5)}; const float SOFT = ${num(o.soft, 0.3)};
+${GL_LIB}
+${o.map || 'float map(vec3 p){ return 1e9; }'}
+${o.paint || 'vec3 paint(vec3 p, vec3 n){ return C2; }'}
+${o.gloss || `float gloss(vec3 p){ return ${num(o.shine, 0.25)}; }`}
+${GL_COMMON}
+${GL_MATTE}
+void main(){
+  vec2 uv = (gl_FragCoord.xy * 2. - R) / R.y;
+  vec3 f = normalize(AT - EYE), r = normalize(cross(f, vec3(0., 1., 0.))), u = cross(r, f);
+  gl_FragColor = vec4(clamp(shade(EYE, normalize(f * ZOOM + r * uv.x + u * uv.y), gl_FragCoord.xy), 0., 1.), 1.);
+}`;
+  const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }'));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, frag));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(prog, n);
+  const defaults = ['#ffffff', '#0b0c0e', '#d9d9d6'];
+  gl.uniform3fv(U('BG'), hex(o.page, defaults[0])); gl.uniform3fv(U('C1'), hex(o.dark1, defaults[1])); gl.uniform3fv(U('C2'), hex(o.light, defaults[2]));
+  gl.uniform3fv(U('SKY'), hex(o.sky, '#3f7fc4'));
+  gl.uniform3fv(U('EYE'), o.eye || [3, 2.2, 6]); gl.uniform3fv(U('AT'), o.at || [0, 0.8, 0]); gl.uniform3fv(U('SUN'), o.sun || [-0.6, 0.9, 0.5]);
+  gl.uniform1f(U('ZOOM'), o.zoom || 2);
+  const quality = o.quality || 0.8, still = o.still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf = 0, visible = true, t0 = performance.now();
+  function size() { const s = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
+    const w = Math.max(2, Math.round(canvas.clientWidth * s)), h = Math.max(2, Math.round(canvas.clientHeight * s));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); gl.uniform2f(U('R'), w, h); }
+  function frame() { size(); gl.uniform1f(U('T'), still ? (o.time || 0) : (performance.now() - t0) / 1000 + (o.time || 0));
+    gl.drawArrays(gl.TRIANGLES, 0, 3); if (!still && visible) raf = requestAnimationFrame(frame); }
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; cancelAnimationFrame(raf); if (visible) frame(); });
+  io.observe(canvas); addEventListener('resize', () => { if (still) frame(); });
+  frame();
+  return { stop() { cancelAnimationFrame(raf); io.disconnect(); } };
+}
+
+/* ================= The freezer hall ================= */
+/* Two rows of upright minus-80 freezers facing each other across an aisle. One unit is described once
+   and repeated every 1.3 m; the second row is the mirror of the first. In a unit's own coordinates the
+   aisle is towards -x and the door is on that face. */
+const HALL = `
+const float WALLZ = -15.;
+vec3 cell(vec3 p){ float s = p.x < 0. ? -1. : 1.; return vec3(abs(p.x) - 2.1, p.y, (mod(p.z + .65, 1.3) - .65) * s); }
+float body(vec3 q){ return sdRound(q - vec3(0., 1.03, 0.), vec3(.45, .97, .5), .025); }
+float door(vec3 q){ return sdRound(q - vec3(-.475, 1.22, 0.), vec3(.03, .72, .465), .015); }
+float handle(vec3 q){ vec3 s = q - vec3(-.535, 1.2, .34); s.y = abs(s.y) - .23;
+  return min(sdRound(q - vec3(-.575, 1.2, .34), vec3(.022, .3, .03), .015), sdBox(s, vec3(.03, .025, .02))); }
+float hinge(vec3 q){ return sdCyl(vec3(q.x + .505, abs(q.y - 1.22) - .5, q.z + .49), .028, .07); }
+float feet(vec3 q){ return sdCyl(vec3(abs(q.x) - .36, q.y - .03, abs(q.z) - .42), .045, .03); }
+float beacon(vec3 q){ return sdCyl(q - vec3(-.28, 2.07, -.36), .04, .07); }
+float cable(vec3 q){ return sdCapsule(q, vec3(.22, 2., .3), vec3(.22, 2.82, .3), .03); }
+float tray(vec3 q){ return sdBox(vec3(q.x - .22, q.y - 2.84, 0.), vec3(.22, .035, 1.)); }
+float wall(vec3 p){ return max(sdBox(p - vec3(0., 14., WALLZ), vec3(40., 16., .2)), -sdBox(p - vec3(0., 1.15, WALLZ), vec3(.95, 1.15, .6))); }
+float lamp(vec3 p){ return sdBox(p - vec3(0., 1.5, WALLZ - 1.7), vec3(3., 2., .1)); }
+float line(vec3 p){ return sdBox(vec3(abs(p.x) - 1.22, p.y - .003, 0.), vec3(.045, .003, 1.)); }
+float map(vec3 p){ vec3 q = cell(p);
+  float unit = min(min(body(q), door(q)), min(min(handle(q), hinge(q)), feet(q)));
+  float top = min(min(beacon(q), cable(q)), tray(q));
+  return min(min(unit, top), min(min(wall(p), lamp(p)), line(p))); }`;
+const HALL_PAINT = `
+float seg7(vec2 u, float a, float b, float c, float d, float e, float f, float g){
+  float hz = step(abs(u.x - .5), .3), up = step(abs(u.y - .73), .2), lo = step(abs(u.y - .27), .2);
+  float L = step(abs(u.x - .12), .1), Rt = step(abs(u.x - .88), .1);
+  float m = a * hz * step(abs(u.y - .94), .06) + g * hz * step(abs(u.y - .5), .06) + d * hz * step(abs(u.y - .06), .06)
+          + f * L * up + b * Rt * up + e * L * lo + c * Rt * lo;
+  return min(m, 1.) * step(0., u.x) * step(u.x, 1.) * step(0., u.y) * step(u.y, 1.); }
+float digit(vec2 u, float n){
+  if (n < .5) return seg7(u, 1., 1., 1., 1., 1., 1., 0.);
+  if (n < 1.5) return seg7(u, 0., 1., 1., 0., 0., 0., 0.);
+  if (n < 2.5) return seg7(u, 1., 1., 0., 1., 1., 0., 1.);
+  if (n < 7.5) return seg7(u, 1., 1., 1., 0., 0., 0., 0.);
+  if (n < 8.5) return seg7(u, 1., 1., 1., 1., 1., 1., 1.);
+  return seg7(u, 1., 1., 1., 1., 0., 1., 1.); }
+/* The reading on a door display: -80 on most units, -81 or -82 on a few. */
+float readout(vec3 p, vec3 q){
+  vec2 v = vec2((q.z + .33) / .3, (q.y - 1.6) / .11);
+  if (v.x < 0. || v.x > 1. || v.y < 0. || v.y > 1.) return 0.;
+  float id = floor((p.z + .65) / 1.3) + (p.x < 0. ? 40. : 0.), r = hash(vec2(id, 7.3));
+  float tens = 8., ones = p.z > 1. ? 0. : r > .8 ? 1. : r > .72 ? 2. : 0.;
+  float k = floor(v.x * 3.); vec2 u = vec2((fract(v.x * 3.) - .18) / .64, v.y);
+  if (k < .5) return seg7(u, 0., 0., 0., 0., 0., 0., 1.);
+  return digit(u, k < 1.5 ? tens : ones); }
+float glass(vec3 q){ return step(abs(q.z + .18), .19) * step(abs(q.y - 1.655), .085) * step(q.x, -.49); }
+/* Which part is this point on? The nearest one. 0 lamp, 1 wall, 2 body, 3 door, 4 handle or hinge, 5 feet, 6 signal lamp, 7 cable, 8 tray, 9 floor line. */
+float part(vec3 p, vec3 q){
+  float d = lamp(p), k = 0., e;
+  e = wall(p); if (e < d) { d = e; k = 1.; }
+  e = body(q); if (e < d) { d = e; k = 2.; }
+  e = door(q); if (e < d) { d = e; k = 3.; }
+  e = min(handle(q), hinge(q)); if (e < d) { d = e; k = 4.; }
+  e = feet(q); if (e < d) { d = e; k = 5.; }
+  e = beacon(q); if (e < d) { d = e; k = 6.; }
+  e = cable(q); if (e < d) { d = e; k = 7.; }
+  e = tray(q); if (e < d) { d = e; k = 8.; }
+  e = line(p); if (e < d) { d = e; k = 9.; }
+  return k; }
+vec3 paint(vec3 p, vec3 n){
+  vec3 q = cell(p); float k = part(p, q);
+  if (k < .5) return abs(p.x) < .035 || abs(p.y - 2.02) < .03 ? vec3(.3) : vec3(16.);                                                                   // the lit corridor beyond the end door
+  if (k < 1.5) { vec2 d = p.xy - vec2(0., 1.6);                                                    // insulated wall panels, washed with light round the door
+    return vec3(.12) * mix(.6, 1., seams(p, n, 1.2)) * (1. + 16. * exp(-dot(d, d) / 5.)); }
+  if (k < 2.5) { if (q.y < .44 && q.x < -.44) return vec3(mix(.05, .22, smoothstep(.3, .7, fract(q.y * 26.))));   // compressor grille
+    return vec3(.76) * mix(.8, 1., seams(q, n, .98)); }
+  if (k < 3.5) {
+    if (glass(q) > .5) return mix(vec3(.02), vec3(9.), readout(p, q));   // display glass and its reading
+    if (q.x < -.49 && length(vec2(q.z - .06, q.y - 1.655)) < .014) return vec3(7.);                // status light
+    if (q.x < -.49 && abs(q.z - .3) < .09 && abs(q.y - 1.66) < .035) return vec3(.1);              // asset tag
+    return vec3(.86); }
+  if (k < 4.5) return vec3(.05);
+  if (k < 5.5) return vec3(.03);
+  if (k < 6.5) return q.y > 2.08 ? vec3(.8) : vec3(.1);
+  if (k < 7.5) return vec3(.07);
+  if (k < 8.5) return n.y < -.5 && abs(q.x - .07) < .035 && fract(p.z / 2.6) > .3 ? vec3(60.) : vec3(.2);   // light strips under the tray
+  return vec3(.7);                                                                                // painted line along each row
+}`;
+const HALL_GLOSS = `float gloss(vec3 p){ vec3 q = cell(p); float k = part(p, q);
+  if (k > 2.5 && k < 3.5 && glass(q) > .5) return .9;
+  if (k > 3.5 && k < 4.5) return .6;
+  if (k < 1.5) return .1;
+  return .35; }`;
+const HALL_LOOK = { look: 'matte', dark: true, page: '#050608', dark1: '#1a1d22', grade: 0, still: true,
+  map: HALL, paint: HALL_PAINT, gloss: HALL_GLOSS };
+
+const phone = () => innerWidth < 700;
+const hall = document.getElementById('hall');
+stage(hall, { ...HALL_LOOK, fog: 0.0004, grain: 0.05, exposure: 1.15, vignette: 1.1, quality: 1,
+  eye: phone() ? [0.35, 1.5, 9] : [0.2, 1.5, 9], at: phone() ? [-2.6, -0.4, -10] : [-1.7, 0.9, -10], zoom: phone() ? 1.2 : 1.3,
+  sun: [-0.45, 1, 0.55] });
+stage(document.getElementById('row'), { ...HALL_LOOK, fog: 0.004, grain: 0.05, exposure: 1.2, quality: 1,
+  eye: [-0.3, 4.4, 2.5], at: [2.0, 1.3, -2.2], zoom: 1.7, sun: [-0.45, 1, 0.55] });
+stage(document.getElementById('door'), { ...HALL_LOOK, fog: 0.004, grain: 0.05, exposure: 1.15, quality: 1,
+  eye: [-0.7, 1.5, 0.82], at: [-1.6, 1.42, 0.04], zoom: 1.9, sun: [-0.45, 1, 0.55] });
+
+/* ================= Square-built pictures (from assets/tone.js) ================= */
+function fit(canvas, cssHeight) {
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(cssHeight * dpr);
+  canvas.style.height = cssHeight + 'px';
+  const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { g, W, H: cssHeight };
+}
+const box = (x, y, z, a, b, c) => {
+  const dx = Math.abs(x) - a, dy = Math.abs(y) - b, dz = Math.abs(z) - c;
+  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dy, dz), 0);
+};
+const cyl = (x, y, z, r, h) => {
+  const d = Math.hypot(x, z) - r, e = Math.abs(y) - h;
+  return Math.min(Math.max(d, e), 0) + Math.hypot(Math.max(d, 0), Math.max(e, 0));
+};
+function camera(scene, o = {}) {
+  const eye = o.eye || [0, 1.4, 6], at = o.at || [0, 0.4, 0], zoom = o.zoom || 1.6, floor = o.floor ?? 0, dark = !!o.dark;
+  const unit = v => { const l = Math.hypot(...v) || 1; return v.map(n => n / l); };
+  const L = unit(o.light || [-0.6, 0.9, 0.5]);
+  const f = unit([at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]]);
+  const r = unit([-f[2], 0, f[0]]);
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const shadow = (x, y, z) => {
+    let res = 1, t = 0.03;
+    for (let i = 0; i < 48 && t < 14; i++) {
+      const h = scene(x + L[0] * t, y + L[1] * t, z + L[2] * t);
+      if (h < 0.001) return 0;
+      res = Math.min(res, 9 * h / t); t += Math.min(Math.max(h, 0.02), 0.4);
+    }
+    return res;
+  };
+  return (px, py) => {
+    const d = unit([f[0] * zoom + r[0] * px + u[0] * py, f[1] * zoom + r[1] * px + u[1] * py, f[2] * zoom + r[2] * px + u[2] * py]);
+    const tf = d[1] < -1e-4 ? (floor - eye[1]) / d[1] : Infinity;
+    let t = 0, hit = false;
+    for (let i = 0; i < 96; i++) {
+      const h = scene(eye[0] + d[0] * t, eye[1] + d[1] * t, eye[2] + d[2] * t);
+      if (h < 0.0015) { hit = true; break; }
+      t += h; if (t > tf || t > 40) break;
+    }
+    if (hit && t < tf) {
+      const x = eye[0] + d[0] * t, y = eye[1] + d[1] * t, z = eye[2] + d[2] * t, e = 0.003, c = scene(x, y, z);
+      const n = unit([scene(x + e, y, z) - c, scene(x, y + e, z) - c, scene(x, y, z + e) - c]);
+      const diff = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      const sh = diff > 0 ? shadow(x + n[0] * 0.02, y + n[1] * 0.02, z + n[2] * 0.02) : 0;
+      return 0.1 + 0.9 * diff * sh;
+    }
+    if (tf < 40) {
+      const x = eye[0] + d[0] * tf, z = eye[2] + d[2] * tf, s = shadow(x, floor + 0.02, z);
+      if (dark) return 0.42 * s * Math.exp(-((x - at[0]) ** 2 + (z - at[2]) ** 2) / (o.pool || 6));
+      return 1 - (1 - s) * 0.6;
+    }
+    return dark ? 0 : 1;
+  };
+}
+function tones(w, h, shade, aspect = w / h) {
+  const a = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+    a[y * w + x] = Math.min(1, Math.max(0, shade(((x + 0.5) / w * 2 - 1) * aspect, 1 - (y + 0.5) / h * 2)));
+  return a;
+}
+const flip = a => a.map(v => 1 - v);
+function matrix(g, a, w, h, cell, ink, colour) {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const d = 1 - a[y * w + x]; if (d < 0.05) continue;
+    const s = Math.max(1, (cell - 1) * Math.min(1, 0.35 + d * 0.75));
+    g.fillStyle = colour ? colour(x, y, d) : ink; g.globalAlpha = colour ? 1 : Math.min(1, 0.25 + d);
+    g.fillRect(x * cell + (cell - s) / 2, y * cell + (cell - s) / 2, s, s);
+  }
+  g.globalAlpha = 1;
+}
+
+const CELL = 5, AMBER = '#ffb224';
+const pale = d => `rgba(226,232,238,${Math.min(1, 0.22 + d * 0.85).toFixed(2)})`;
+/* One square of the board, sized by how bright it is: the same rule matrix() uses. */
+function square(g, x, y, d, colour) {
+  const s = Math.max(1, (CELL - 1) * Math.min(1, 0.35 + d * 0.75));
+  g.fillStyle = colour; g.fillRect(x * CELL + (CELL - s) / 2, y * CELL + (CELL - s) / 2, s, s);
+}
+/* Print a lit form on a dark tile; the cells that fall on `accent` (a second, smaller form) print in amber. */
+function printForm(canvas, H, scene, accent, view) {
+  const { g, W } = fit(canvas, H), w = Math.ceil(W / CELL), h = Math.ceil(H / CELL);
+  const a = flip(tones(w, h, camera(scene, { ...view, dark: true }), W / H));
+  const m = tones(w, h, camera(accent, { ...view, dark: true, floor: -100 }), W / H);
+  matrix(g, a, w, h, CELL, '#fff', (x, y, d) => m[y * w + x] > 0.05 ? AMBER : pale(d));
+}
+
+/* One freezer: cabinet, door, handle, feet, signal lamp. The door faces -x. */
+function freezer(x, y, z) {
+  return Math.min(
+    box(x, y - 1.03, z, 0.45, 0.97, 0.5),
+    box(x + 0.48, y - 1.22, z, 0.035, 0.72, 0.46),
+    box(x + 0.58, y - 1.2, z - 0.33, 0.035, 0.3, 0.04),
+    cyl(Math.abs(x) - 0.36, y - 0.03, Math.abs(z) - 0.42, 0.06, 0.03),
+    cyl(x + 0.28, y - 2.09, z + 0.34, 0.06, 0.09));
+}
+const display = (x, y, z) => box(x + 0.52, y - 1.66, z + 0.16, 0.02, 0.1, 0.2);
+/* Five in a row with the cable tray above and a probe cable from each. */
+const along = z => z - 1.3 * Math.max(-2, Math.min(2, Math.round(z / 1.3)));
+function fiveUnits(x, y, z) {
+  const zz = along(z);
+  return Math.min(freezer(x, y, zz), cyl(x - 0.22, y - 2.42, zz - 0.3, 0.035, 0.42), box(x - 0.22, y - 2.86, z, 0.22, 0.04, 3.5));
+}
+const fiveDisplays = (x, y, z) => display(x, y, along(z));
+
+function drawForms() {
+  const unit = document.getElementById('unit');
+  printForm(unit, 154, freezer, display, { eye: [-4.8, 2.3, 4.6], at: [0, 1.06, 0], zoom: 5, light: [-0.5, 0.9, 0.62], pool: 1.6 });
+  const probes = document.getElementById('probes');
+  printForm(probes, Math.round(probes.clientWidth * 286 / 381), fiveUnits, fiveDisplays,
+    { eye: [-10, 2.4, 2.6], at: [0, 1.5, 0], zoom: 3.5, light: [-0.6, 0.9, 0.5], pool: 5 });
+}
+
+/* ---------- The alarm drill: one unit's temperature, reading by reading ---------- */
+const trace = document.getElementById('trace'), say = document.getElementById('drill-say');
+const N = 30, LIMIT = 15;                                  // 15 squares high is -70 degrees: the alarm line
+const calm = i => -80 + 0.7 * Math.sin(i * 1.7) * Math.cos(i * 0.6);
+let readings = Array.from({ length: N }, (_, i) => calm(i)), running = false;
+function drawTrace() {
+  const { g, W, H } = fit(trace, 154), w = Math.floor(W / CELL), x0 = Math.floor((w - N) / 2), base = 26;
+  for (let i = 0; i < N; i += 2) square(g, x0 + i, base + 1 - LIMIT, 0.02, 'rgba(226,232,238,.3)');
+  readings.forEach((t, i) => {
+    const n = Math.max(1, Math.min(22, Math.round(t + 85)));
+    for (let k = 1; k <= n; k++) square(g, x0 + i, base + 1 - k, 0.25 + 0.75 * k / n, k >= LIMIT ? AMBER : pale(0.1 + 0.6 * k / n));
+  });
+}
+const clock = s => '0:' + String(s).padStart(2, '0');
+function runDrill() {
+  if (running) return; running = true;
+  /* Sample data: the door is left open, the unit warms past -70, a person acknowledges, the door is shut. */
+  const rise = [-79, -77.6, -75.4, -73, -71, -69.4, -68.6, -68, -67.6, -67.2, -67, -66.8, -66.7, -66.6, -66.6, -66.5, -66.5, -66.4, -66.4, -68, -71, -74.5, -77.5, -79.4, -80.1, -80];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i = 0, raised = -1;
+  const step = () => {
+    const t = rise[i]; readings.push(t); readings.shift(); drawTrace();
+    if (raised < 0 && t > -70) raised = i;
+    const secs = raised < 0 ? 0 : (i - raised) * 3;
+    if (raised < 0) say.textContent = 'Door left open. The unit reads ' + Math.round(t) + ' °C.';
+    else if (secs < 9) say.textContent = clock(secs) + ' Past −70 °C. Alarm raised.';
+    else if (secs < 39) say.textContent = clock(secs) + ' The on-call phone is ringing.';
+    else say.textContent = 'Answered by a person at 0:39. Door shut.';
+    if (++i < rise.length) still ? step() : setTimeout(step, 190);
+    else { running = false; }
+  };
+  step();
+}
+document.getElementById('drill').addEventListener('click', runDrill);
+
+/* ---------- The three charts above the figures ---------- */
+function chartTemp(k = 1) {                                 // a level run of readings, half a degree a square
+  const c = document.getElementById('c-temp'), { g, W, H } = fit(c, 130), w = Math.floor(W / CELL), base = Math.floor(H / CELL) - 2;
+  for (let x = 2; x < w - 2; x++) {
+    const n = Math.round((12 + Math.round(1.2 * Math.sin(x * 1.3) * Math.cos(x * 0.37))) * k);
+    for (let j = 1; j <= n; j++) square(g, x, base - j, j / n, pale(j === n ? 0.9 : 0.05 + 0.35 * j / n));
+  }
+}
+function chartSites() {                                     // three halls in plan: two rows of units and an aisle
+  const c = document.getElementById('c-sites'), { g, W } = fit(c, 130), w = Math.floor(W / CELL), third = w / 3;
+  for (let s = 0; s < 3; s++) {
+    const x0 = Math.round(third * s + (third - 17) / 2);
+    for (let i = 0; i < 6; i++) for (const y0 of [5, 11])
+      for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 3; dy++) square(g, x0 + i * 3 + dx, y0 + dy, 0.85, pale(y0 === 5 ? 0.35 + 0.2 * dy : 0.75 - 0.2 * dy));
+  }
+}
+function chartMinute(k = 1) {                               // sixty seconds, twenty to a row; the last is the limit
+  const c = document.getElementById('c-min'), { g, W } = fit(c, 130), w = Math.floor(W / CELL), x0 = Math.floor((w - 59) / 2);
+  const lit = Math.round(59 * k);
+  for (let s = 0; s < 60; s++) {
+    const bx = x0 + (s % 20) * 3, by = 6 + Math.floor(s / 20) * 4;
+    for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 3; dy++)
+      square(g, bx + dx, by + dy, s === 59 ? 1 : s < lit ? 0.85 : 0.1, s === 59 ? AMBER : pale(s < lit ? 0.8 : 0.02));
+  }
+}
+
+/* ================= Motion: the picture settles, things arrive once (assets/motion.js) ================= */
+const CALM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+function arrive(els, o = {}) {
+  if (CALM()) return;
+  [...els].forEach((el, i) => el.animate(
+    [{ opacity: 0, transform: `translateY(${o.rise ?? 10}px)` }, { opacity: 1, transform: 'none' }],
+    { duration: o.duration ?? 900, delay: (o.delay ?? 0) + i * (o.gap ?? 80), easing: EASE_OUT, fill: 'backwards' }));
+}
+function settle(el, o = {}) {
+  if (CALM()) return;
+  el.animate([{ opacity: 0, transform: `scale(${o.from ?? 1.06})` }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'none' }],
+    { duration: o.duration ?? 2400, easing: EASE_OUT, fill: 'backwards' });
+}
+function inView(el, fn, o = {}) {
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); fn(el); } }, { threshold: o.threshold ?? 0.35 });
+  io.observe(el);
+}
+function grow(draw) {                                       // chart squares fill over 0.9 seconds, once
+  if (CALM()) return draw(1);
+  const t0 = performance.now();
+  (function tick(now) { const k = Math.min(1, (now - t0) / 900); draw(1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(tick); })(t0);
+}
+
+function drawAll() { drawForms(); drawTrace(); chartTemp(); chartSites(); chartMinute(); }
+drawAll();
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; drawAll(); } });
+
+settle(hall);
+arrive(document.querySelectorAll('.hero h1, .hero .pill, .hero .cue, .tile'), { duration: 1000, delay: 500 });
+for (const sec of document.querySelectorAll('#storage, #figures')) {
+  inView(sec.querySelector('h2'), () => {
+    arrive(sec.querySelectorAll('h2, .lede, .shot, .fig'), { duration: 1000 });
+    arrive(sec.querySelectorAll('figcaption'), { duration: 1000, delay: 800, rise: 0 });
+  }, { threshold: 0.1 });
+}
+inView(document.querySelector('.figs'), () => { grow(chartTemp); grow(chartMinute); }, { threshold: 0.12 });
+
+/* ================= Booking: the chosen site goes into the subject of the request ================= */
+const link = document.getElementById('book-link');
+document.getElementById('book').addEventListener('change', e => {
+  link.href = 'mailto:?subject=' + encodeURIComponent('Site visit to Halyard ' + e.target.value);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Almanac: what to plant this week, for your postcode</title>
+<meta name="description" content="An iPhone app that tells you what to plant this week, from your postcode and what's already in your garden. Out in spring. Leave your email.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #f7f7f4;
+    --ink: #1b1f2b;
+    --link: rgba(40, 48, 66, .85);
+    --warm: #6a5f52;
+    --quiet: #857b6f;
+    --pill: #ecece7;
+    --line: #dddcd3;
+    --tint: rgba(27, 31, 43, .08);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--page); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  canvas { image-rendering: pixelated; }
+  a, button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  mark { background: var(--tint); color: var(--ink); padding: 1px 5px; border-radius: 5px; font-weight: 500; }
+
+  .page { position: relative; min-height: max(100vh, 700px); overflow: hidden; }
+
+  /* nav: 74px, links from x 154, pill ends at x 1296 */
+  .nav { height: 74px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 clamp(20px, 10vw, 144px) 0 clamp(20px, 10.7vw, 154px); position: relative; z-index: 3; }
+  .nav .left { display: flex; gap: 30px; }
+  .nav .right { display: flex; justify-content: flex-end; }
+  .navlink { background: none; border: 0; padding: 6px 0; font-size: 13.5px; font-weight: 500; color: var(--link); cursor: pointer; text-decoration: none; transition: color .15s; }
+  .navlink:hover { color: var(--ink); }
+  .logo { display: flex; align-items: center; gap: 9px; font-size: 22px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
+  .logo canvas { width: 22px; height: 22px; }
+  .navpill { height: 42px; padding: 0 20px; border: 0; border-radius: 21px; background: var(--pill); font-size: 13.5px; font-weight: 500; color: var(--ink); cursor: pointer; transition: background .15s; }
+  .navpill:hover { background: #e2e2dc; }
+
+  /* popovers under the nav links */
+  [popover] { position: fixed; inset: auto; top: 64px; left: clamp(20px, 10.7vw, 154px); margin: 0; width: min(330px, calc(100vw - 40px)); padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: #fff; color: var(--warm); font-size: 13.5px; line-height: 1.6; }
+  [popover] p { margin: 0 0 8px; }
+  [popover] p:last-child { margin: 0; }
+  [popover] strong { color: var(--ink); font-weight: 500; }
+
+  /* the screen */
+  .hero { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 20px; }
+  .tag { margin-top: clamp(70px, 22.1vh, 199px); height: 32px; padding: 0 15px 0 11px; border-radius: 16px; background: var(--pill); display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
+  .tag canvas { width: 15px; height: 15px; }
+  h1 { margin: 20px 0 0; font-size: 56px; font-weight: 500; letter-spacing: -.045em; line-height: 1.12; color: var(--ink); }
+  h1 .ln { display: block; white-space: nowrap; }
+  .tile { display: inline-block; position: relative; width: 56px; height: 56px; margin: -8px 9px -4px; vertical-align: middle; border-radius: 11px; box-shadow: 0 7px 14px -5px rgba(27, 31, 43, .34), 0 1px 3px rgba(27, 31, 43, .2); }
+  .tile canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 11px; }
+  .sub { margin: 20px 0 0; max-width: 600px; font-size: 15px; line-height: 1.65; color: var(--warm); }
+  .sub u { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+  .join { margin-top: 20px; display: flex; gap: 8px; }
+  .join input { height: 44px; width: 268px; padding: 0 20px; border: 1px solid var(--line); border-radius: 22px; background: #fff; font: inherit; font-size: 14px; color: var(--ink); }
+  .join input::placeholder { color: #8f887e; }
+  .join input:focus-visible { outline-offset: 1px; }
+  .go { height: 44px; padding: 0 24px 0 18px; border: 0; border-radius: 22px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 650; display: inline-flex; align-items: center; gap: 9px; cursor: pointer; box-shadow: 0 8px 16px -8px rgba(27, 31, 43, .5), 0 1px 2px rgba(27, 31, 43, .3); transition: transform .12s; }
+  .go:hover { transform: translateY(1px); }
+  .go canvas { width: 18px; height: 18px; }
+  .after { margin: 14px 0 0; min-height: 18px; font-size: 12.5px; color: var(--quiet); }
+
+  /* the garden */
+  .garden { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; }
+  #scene { display: block; width: 100%; }
+  .remark { position: absolute; left: 0; right: 0; bottom: 59px; margin: 0; text-align: center; font-size: 15px; font-weight: 500; line-height: 18px; color: var(--ink); pointer-events: none; }
+  .remark span { display: inline-block; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 0; height: var(--ground, 36px); display: flex; align-items: center; justify-content: center; gap: 22px; font-size: 11px; color: rgba(27, 31, 43, .74); }
+  .foot .navlink { font-size: 11px; padding: 0; color: inherit; }
+  .dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; background: #4f9a57; vertical-align: 1px; }
+
+  @media (max-width: 999px) {
+    .page { min-height: 100svh; display: flex; flex-direction: column; }
+    .nav { height: 58px; grid-template-columns: auto 1fr; padding: 0 20px; }
+    .nav .left { order: 2; justify-content: flex-end; gap: 18px; }
+    .nav .right { display: none; }
+    .logo { font-size: 18px; }
+    .logo canvas { width: 18px; height: 18px; }
+    [popover] { top: 54px; left: 20px; }
+    .tag { margin-top: 14px; font-size: 14px; }
+    h1 { margin-top: 14px; font-size: clamp(30px, 8.5vw, 44px); line-height: 1.27; letter-spacing: -.04em; }
+    h1 .ln { display: inline; white-space: normal; }
+    .tile { width: 42px; height: 42px; margin: -6px 6px -2px; border-radius: 9px; }
+    .tile canvas { border-radius: 9px; }
+    .sub { margin-top: 14px; }
+    .join { margin-top: 18px; flex-direction: column; width: 100%; max-width: 360px; gap: 10px; }
+    .join input { width: 100%; font-size: 16px; }
+    .go { justify-content: center; }
+    .after { margin-top: 12px; }
+    .garden { position: relative; margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; }
+    .remark { position: static; order: -1; min-height: 18px; padding: 0 20px; font-size: 14px; display: flex; align-items: flex-end; justify-content: center; }
+    .foot { position: static; height: auto; flex-wrap: wrap; gap: 4px 14px; padding: 2px 16px 10px; background: #e6edd8; }
+    .foot .wide { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="nav">
+    <div class="left">
+      <button class="navlink" popovertarget="how">How it works</button>
+      <button class="navlink" popovertarget="privacy">Privacy</button>
+    </div>
+    <a class="logo" href="#" aria-label="Pocket Almanac"><canvas id="orb" width="11" height="11" aria-hidden="true"></canvas>Pocket Almanac</a>
+    <div class="right">
+      <button class="navpill" id="jump">Join the waitlist</button>
+    </div>
+  </header>
+
+  <div id="how" popover>
+    <p><strong>You give it your postcode.</strong> You tell it what's already in your garden.</p>
+    <p>Each week it tells you what to plant.</p>
+    <p>It's for iPhone first, and it isn't out yet. Spring.</p>
+  </div>
+  <div id="privacy" popover>
+    <p><strong>We use your email once,</strong> to tell you Pocket Almanac is out.</p>
+    <p><mark>[PLACEHOLDER: who holds the list, and how to be taken off it]</mark></p>
+  </div>
+
+  <main class="hero">
+    <div class="tag" id="tag"><canvas id="sprout" width="5" height="5" aria-hidden="true"></canvas>iPhone first. Out in spring.</div>
+
+    <h1>
+      <span class="ln">What to plant <span class="tile"><canvas id="t-crop" width="14" height="14" role="img" aria-label="broad beans"></canvas></span> this week,</span>
+      <span class="ln">for your <span class="tile"><canvas id="t-sign" width="14" height="14" role="img" aria-label="a street sign reading YO1"></canvas></span> postcode.</span>
+    </h1>
+
+    <p class="sub">Give it your postcode and tell it what's already in the ground. Every week it tells you what to plant. It isn't out yet. <u>Leave your email</u> and we'll write once, when it is.</p>
+
+    <form class="join" id="join">
+      <label class="sr" for="email">Your email address</label>
+      <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
+      <button class="go" type="submit"><canvas id="orb2" width="9" height="9" aria-hidden="true"></canvas>Tell me when it's out</button>
+    </form>
+    <p class="after" id="after" aria-live="polite">One email, the day it's on the App Store.</p>
+  </main>
+
+  <div class="garden">
+    <canvas id="scene" role="img" aria-label="A small spring garden drawn in pale pixels. On the left a tree in blossom, a blue shed with a water butt and a wigwam of bean canes. On the right a greenhouse, a cold frame propped open, a terracotta rhubarb forcer and a spade with a robin on its handle. Between them a string line marks one freshly sown row, with a seed packet on a stick at its end."></canvas>
+    <p class="remark" id="remark"><span>“YO1 this week: broad beans can go in.”</span></p>
+    <footer class="foot">
+      <span><i class="dot"></i>Not out yet</span>
+      <span><span class="wide">The line above is a sample </span><mark>[PLACEHOLDER: real advice from the app]</mark></span>
+      <mark>[PLACEHOLDER: contact email]</mark>
+    </footer>
+  </div>
+</div>
+
+<script>
+/* ---------- Where the emails go. Set this before the page goes live. ---------- */
+const ENDPOINT = '';   // [PLACEHOLDER: form endpoint that accepts POST { email }]
+
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const on = (x, y, d) => BAYER[y & 3][x & 3] / 16 < d;
+
+const C = {
+  lawn: '#e6edd8', lawn2: '#d6e3c3', lawn3: '#c2d6ab', leaf: '#a3c58c', leafD: '#74a16b', leafDD: '#4f7c57',
+  far1: '#f0f4ea', far2: '#e6eee0', far3: '#dae6d6',
+  sky1: '#e9f1f7', sky2: '#d7e5f1', sky3: '#c0d4e7', sky4: '#a5bfd9', sky5: '#839fc0',
+  pe1: '#fcecdf', pe2: '#f6d8c3', pe3: '#edbea2', pe4: '#dea080', pe5: '#c48162',
+  bl1: '#ffffff', bl2: '#fdeef1', bl3: '#f8dbe2', bl4: '#f0c3ce', bl5: '#e2a6b8',
+  soil1: '#eadfcc', soil2: '#d9c9af', soil3: '#bfaa8c',
+  wood: '#d3b384', woodD: '#ad8a5d', bark: '#a08c78', barkD: '#7d6a59',
+  white: '#ffffff', cream: '#fbf5e3', ink: '#3b4152',
+  robin: '#8e6e55', robinD: '#6d5443', red: '#e56f4c', rose: '#e98aa0'
+};
+
+/* A drawing surface in whole art pixels. */
+function pen(g) {
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const sprite = (rows, x, y, pal) => rows.forEach((row, j) => [...row].forEach((ch, i) => pal[ch] && R(x + i, y + j, 1, 1, pal[ch])));
+  const line = (x0, y0, x1, y1, c) => {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+    for (;;) { R(x0, y0, 1, 1, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+  };
+  /* Overlapping discs, lit from the upper left, shaded through the tones with a dithered boundary. */
+  const mass = (discs, tones, floor) => {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const [cx, cy, r] of discs) { x0 = Math.min(x0, cx - r); x1 = Math.max(x1, cx + r); y0 = Math.min(y0, cy - r); y1 = Math.max(y1, cy + r); }
+    for (let y = Math.floor(y0); y <= Math.min(y1, floor ?? 1e9); y++) for (let x = Math.floor(x0); x <= x1; x++) {
+      let best = -9;
+      for (const [cx, cy, r] of discs) { const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy <= r * r) { const n = (-dx * 0.5 - dy * 0.86) / r; if (n > best) best = n; } }
+      if (best < -8) continue;
+      const t = Math.max(0, Math.min(0.999, (1 - (best + 1) / 2) * 1.08 - 0.04)) * (tones.length - 1);
+      const b = Math.floor(t);
+      R(x, y, 1, 1, on(x, y, t - b) ? tones[b + 1] : tones[b]);
+    }
+  };
+  return { R, sprite, line, mass };
+}
+function seeded(s) { return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+
+/* ---------- The garden along the bottom ---------- */
+const canvas = document.getElementById('scene'), g = canvas.getContext('2d');
+const { R, sprite, line, mass } = pen(g);
+let W = 0, H = 0, GY = 0, SCALE = 4;
+
+function tree(cx, s) {          // an apple tree in blossom
+  const y = GY, q = (v) => Math.round(v * s);
+  mass([[0, -44, 15], [-12, -37, 11], [13, -39, 12], [3, -56, 10], [-9, -52, 8], [15, -52, 7], [-19, -30, 6], [22, -31, 6]].map(([dx, dy, r]) => [cx + q(dx), y + q(dy), q(r)]),
+    [C.bl1, C.bl2, C.bl3, C.bl4, C.bl5]);
+  // trunk and the boughs that show through the blossom
+  R(cx - 1, y - q(24), 3, q(24), C.bark); R(cx - 1, y - q(24), 1, q(24), '#b9a794'); R(cx + 1, y - q(24), 1, q(24), C.barkD); R(cx - 2, y - 2, 5, 2, C.bark);
+  line(cx, y - q(24), cx - q(8), y - q(33), C.bark); line(cx + 1, y - q(24), cx + q(9), y - q(34), C.barkD);
+  line(cx, y - q(26), cx + 1, y - q(40), C.bark); line(cx - q(8), y - q(33), cx - q(12), y - q(40), C.bark); line(cx + q(9), y - q(34), cx + q(15), y - q(41), C.barkD);
+  R(cx + 1, y - q(46), 1, 3, C.bark); R(cx - q(5), y - q(47), 1, 2, C.bark);
+  // a few petals coming down
+  [[-17, -16], [-9, -9], [12, -19], [20, -8], [-22, -5], [6, -12], [26, -17]].forEach(([dx, dy], i) => R(cx + q(dx), y + q(dy), 1, 1, i % 2 ? C.bl4 : C.bl5));
+}
+
+function shed(x) {
+  const w = 34, top = GY - 22;
+  const board = (i) => i % 4 === 3 ? C.sky3 : i % 4 === 0 ? C.sky1 : C.sky2;
+  for (let i = 0; i < w; i++) R(x + i, top, 1, 22, board(i));
+  for (let k = 1; k <= 8; k++) for (let i = 2 * k - 1; i < w - 2 * k + 1; i++) R(x + i, top - k, 1, 1, board(i));
+  R(x, top, w, 1, C.sky4);                                    // shade under the eave
+  for (let k = 0; k <= 9; k++) {                              // felt roof, two pixels thick
+    R(x - 3 + 2 * k, top - k, 2, 1, C.pe2); R(x - 3 + 2 * k, top + 1 - k, 2, 1, C.pe4);
+    R(x + w + 1 - 2 * k, top - k, 2, 1, C.pe3); R(x + w + 1 - 2 * k, top + 1 - k, 2, 1, C.pe5);
+  }
+  R(x + 16, top - 10, 2, 1, C.pe3);
+  // door
+  R(x + 3, GY - 18, 11, 18, C.white); R(x + 4, GY - 17, 9, 17, C.sky3);
+  R(x + 7, GY - 17, 1, 17, C.sky4); R(x + 10, GY - 17, 1, 17, C.sky4);
+  R(x + 4, GY - 12, 9, 1, C.sky4); R(x + 4, GY - 5, 9, 1, C.sky4); R(x + 11, GY - 9, 1, 2, C.ink);
+  // window, and a box of flowers under it
+  R(x + 18, GY - 18, 12, 9, C.white); R(x + 19, GY - 17, 10, 7, C.sky5);
+  R(x + 24, GY - 17, 1, 7, C.white); R(x + 19, GY - 14, 10, 1, C.white);
+  R(x + 20, GY - 17, 2, 1, C.sky2); R(x + 19, GY - 16, 2, 1, C.sky2); R(x + 26, GY - 13, 2, 1, C.sky3);
+  R(x + 18, GY - 8, 12, 2, C.pe4); R(x + 18, GY - 7, 12, 1, C.pe5);
+  [[19, C.rose], [21, C.cream], [23, C.rose], [25, C.red], [27, C.cream], [28, C.rose]].forEach(([i, c]) => { R(x + i, GY - 10, 1, 1, c); R(x + i, GY - 9, 1, 1, C.leafD); });
+  // a nest box in the gable
+  R(x + 15, top - 6, 4, 4, C.wood); R(x + 14, top - 7, 6, 1, C.woodD); R(x + 16, top - 5, 1, 1, C.ink);
+}
+
+function butt(x) {              // water butt, fed from the shed gutter
+  const y = GY;
+  R(x + 3, y - 22, 1, 9, C.sky4); R(x - 2, y - 22, 5, 1, C.sky4);
+  R(x, y - 12, 8, 12, '#bcd2c2'); R(x, y - 12, 2, 12, '#d6e5da'); R(x + 6, y - 12, 2, 12, '#9dbba8');
+  R(x - 1, y - 13, 10, 1, '#8fae9b'); R(x, y - 9, 8, 1, '#8fae9b'); R(x, y - 4, 8, 1, '#8fae9b');
+  R(x + 3, y - 3, 2, 1, C.pe5); R(x + 4, y - 2, 1, 1, C.pe5);
+}
+
+function bed(x, w) {
+  R(x, GY - 5, w, 1, C.soil3);
+  R(x, GY - 4, w, 4, '#ecd9bb'); R(x, GY - 4, w, 1, '#f5e8d1'); R(x, GY - 2, w, 1, '#d6bb92'); R(x, GY - 1, w, 1, '#e3cba6');
+  R(x, GY - 6, 2, 6, C.woodD); R(x + w - 2, GY - 6, 2, 6, C.woodD); R(x + (w >> 1), GY - 4, 1, 4, '#d6bb92');
+}
+
+function wigwam(x) {            // five canes tied near the top, runner beans a third of the way up
+  const base = GY - 5, ax = x + 9, ay = GY - 31;
+  const feet = [0, 4, 9, 14, 18];
+  feet.forEach((f, i) => {
+    const c = i % 2 ? C.woodD : C.wood;
+    line(x + f, base, ax, ay, c);
+  });
+  line(ax - 1, ay, ax - 3, ay - 4, C.wood); line(ax + 1, ay, ax + 3, ay - 4, C.woodD); R(ax, ay - 3, 1, 3, C.wood);   // the canes run on past the twine
+  R(ax - 1, ay, 3, 2, C.barkD);
+  const rnd = seeded(11);
+  feet.forEach((f, i) => {
+    const top = 4 + Math.floor(rnd() * 5);
+    for (let s = 0; s < top; s++) {
+      const t = s / (base - ay), px = Math.round(x + f + (ax - x - f) * t), py = base - s;
+      R(px, py, 1, 1, C.leafDD);
+      if (s % 3 === 1) { const d = (s + i) % 2 ? 1 : -1; R(px + d, py, 1, 1, C.leafD); R(px + 2 * d, py - 1, 1, 1, C.leaf); R(px + d, py - 1, 1, 1, C.leaf); }
+    }
+  });
+  for (let i = 1; i < 23; i++) if (i % 3) R(x - 2 + i, base - 1, 1, 1, i % 2 ? C.leafD : C.leaf);   // growth at the foot
+}
+
+function marker(x) {            // the empty seed packet on a stick, at the end of the row
+  R(x + 2, GY - 8, 1, 8, C.woodD);
+  R(x, GY - 15, 6, 8, C.soil3); R(x, GY - 15, 5, 7, C.white);
+  R(x, GY - 15, 5, 2, C.rose);
+  R(x + 2, GY - 11, 1, 2, C.red); R(x + 1, GY - 12, 1, 1, C.leafD); R(x + 3, GY - 12, 1, 1, C.leafD);
+}
+
+function row(x0, x1) {          // a string line between two pegs, and what was sown along it
+  for (let x = x0 - 4; x <= x1 + 4; x++) {
+    const edge = Math.min(1, (x - x0 + 5) / 5, (x1 + 5 - x) / 5);
+    for (let r = 0; r < 4; r++) if (on(x, GY + r, edge * (r === 3 ? 0.5 : 1))) R(x, GY + r, 1, 1, r === 0 ? C.soil2 : C.soil1);
+    if (on(x, GY + 1, 0.2)) R(x, GY + 1, 1, 1, C.soil3);
+  }
+  R(x0, GY - 2, x1 - x0 + 1, 1, '#d9cdb1');
+  R(x0, GY - 5, 1, 6, C.woodD); R(x1, GY - 5, 1, 6, C.woodD); R(x0 - 1, GY - 5, 1, 1, C.woodD); R(x1 + 1, GY - 5, 1, 1, C.woodD);
+  const rnd = seeded(5);
+  for (let x = x0 + 5; x < x1 - 4; x += 6 + Math.floor(rnd() * 3)) {
+    R(x, GY - 2, 1, 2, C.leafDD); R(x - 1, GY - 3, 1, 1, C.leafD); R(x + 1, GY - 3, 1, 1, C.leaf);
+  }
+}
+
+function spade(x, bird) {       // left standing in the row, which is where the robin wants it
+  R(x, GY - 6, 5, 6, C.sky4); R(x, GY - 6, 1, 6, C.sky2); R(x + 4, GY - 6, 1, 6, C.sky5); R(x, GY - 7, 5, 1, C.sky5);
+  R(x + 2, GY - 9, 1, 2, C.sky5); R(x + 2, GY - 19, 1, 10, C.wood);
+  R(x, GY - 23, 5, 1, C.woodD); R(x, GY - 22, 1, 2, C.woodD); R(x + 4, GY - 22, 1, 2, C.woodD); R(x + 1, GY - 20, 3, 1, C.woodD);
+  if (bird) sprite(['..bbb.', '.bbkbn', 'dbrrr.', 'dbrrw.', '..l.l.'], x - 1, GY - 28, { b: C.robin, d: C.robinD, k: '#22252e', n: '#d9a441', r: C.red, w: C.cream, l: C.barkD });
+}
+
+function coldframe(x) {         // seen from the side: a sloping box, its glass lid propped open
+  for (let i = 0; i < 24; i++) {
+    const h = 9 - Math.floor(i * 4 / 23);
+    R(x + i, GY - h, 1, h, C.pe2); R(x + i, GY - h, 1, 1, C.pe1); R(x + i, GY - 1, 1, 1, C.pe3);
+    if (i % 3 === 1) { R(x + i, GY - h - 1, 1, 1, C.leafD); if (i % 2) R(x + i, GY - h - 2, 1, 1, C.leaf); }
+  }
+  R(x, GY - 4, 24, 1, C.pe3); R(x, GY - 9, 1, 9, C.pe4); R(x + 23, GY - 5, 1, 5, C.pe4);
+  line(x, GY - 11, x + 25, GY - 19, C.sky5); line(x, GY - 12, x + 25, GY - 20, C.white); line(x, GY - 13, x + 25, GY - 21, C.sky4);
+  R(x, GY - 13, 1, 3, C.sky5); R(x + 25, GY - 21, 1, 3, C.sky5);
+  R(x + 22, GY - 17, 1, 12, C.woodD);
+}
+
+function forcer(x) {            // a terracotta rhubarb forcer, and a crown beside it that has been let out
+  const y = GY;
+  R(x + 3, y - 13, 3, 2, C.pe4); R(x + 2, y - 11, 5, 1, C.pe5); R(x + 1, y - 10, 7, 2, C.pe3);
+  R(x, y - 8, 9, 8, C.pe3); R(x, y - 8, 2, 8, C.pe2); R(x + 7, y - 8, 2, 8, C.pe4); R(x + 1, y - 10, 1, 2, C.pe2); R(x + 7, y - 10, 1, 2, C.pe4);
+  R(x - 1, y - 1, 11, 1, C.pe5); R(x, y - 5, 9, 1, C.pe4);
+  const rx = x + 14;
+  R(rx, y - 5, 1, 5, C.rose); R(rx + 2, y - 6, 1, 6, C.red); R(rx + 4, y - 4, 1, 4, C.rose);
+  mass([[rx - 1, y - 7, 3], [rx + 3, y - 9, 3], [rx + 6, y - 6, 3]], [C.leaf, C.leafD, C.leafDD]);
+}
+
+function greenhouse(x) {
+  const w = 56, wall = 5, eave = GY - 30, rise = 14, mid = x + w / 2;
+  const inside = (px, py) => py >= eave ? px >= x && px < x + w : (px >= x + 2 * (eave - py) && px < x + w - 2 * (eave - py));
+  // glass, with the light crossing it on the slant
+  for (let py = eave - rise; py < GY - wall; py++) for (let px = x; px < x + w; px++) if (inside(px, py)) {
+    const band = ((px + py * 2) % 26 + 26) % 26;
+    R(px, py, 1, 1, band < 4 ? C.white : band < 8 ? (on(px, py, 0.5) ? C.white : C.sky1) : py < eave ? C.sky1 : (on(px, py, (py - eave) / 34) ? C.sky2 : C.sky1));
+  }
+  // inside, on the left: staging with seed trays on top and pots waiting under it
+  R(x + 2, GY - 16, 19, 1, C.sky5); R(x + 3, GY - 15, 1, 10, C.sky4); R(x + 19, GY - 15, 1, 10, C.sky4);
+  R(x + 4, GY - 18, 7, 2, C.soil3); R(x + 12, GY - 18, 7, 2, C.soil3);
+  for (let i = 0; i < 7; i += 2) { R(x + 4 + i, GY - 19, 1, 1, C.leafD); R(x + 12 + i, GY - 20, 1, 2, i % 4 ? C.leafD : C.leaf); }
+  sprite(['aaaaa', 'bcccd', '.ccd.'], x + 5, GY - 8, { a: C.pe4, b: C.pe2, c: C.pe3, d: C.pe5 });
+  sprite(['aaaaa', 'bcccd', '.ccd.'], x + 12, GY - 8, { a: C.pe4, b: C.pe2, c: C.pe3, d: C.pe5 });
+  sprite(['aaaaa', 'bcccd'], x + 12, GY - 10, { a: C.pe4, b: C.pe2, c: C.pe3, d: C.pe5 });
+  // on the right: the first tomatoes, tied to canes
+  [38, 44, 50].forEach((i, n) => {
+    R(x + i, GY - 27 + 2 * n, 1, 22 - 2 * n, C.wood);
+    mass([[x + i, GY - 10, 2], [x + i - 1, GY - 13, 2], [x + i + 1, GY - 16 + n, 1]], [C.leaf, C.leafD]);
+    R(x + i, GY - 12, 1, 4, C.leafDD);
+    R(x + i - 1, GY - 8, 3, 3, C.pe4); R(x + i - 2, GY - 8, 5, 1, C.pe5);
+  });
+  // frame
+  [0, 14, 42, w - 1].forEach((i) => R(x + i, eave, 1, 30 - wall, C.sky5));
+  R(x, eave, w, 1, C.sky5); R(x, eave + 1, w, 1, C.sky3); R(x, GY - 17, w, 1, C.sky4);
+  for (let k = 0; k <= rise; k++) { R(x - 1 + 2 * k, eave - k, 2, 1, C.sky5); R(x + w - 1 - 2 * k, eave - k, 2, 1, C.sky5); }
+  R(mid - 1, eave - rise - 1, 2, 1, C.sky5); R(mid - 1, eave - rise - 3, 1, 2, C.sky5); R(mid - 2, eave - rise - 4, 3, 1, C.sky5);
+  R(x + 14, eave - 7, 1, 7, C.sky4); R(x + 42, eave - 7, 1, 7, C.sky4); R(mid - 1, eave - rise + 1, 1, rise - 1, C.sky4);
+  R(x + 7, eave - 3, 1, 3, C.sky3); R(x + 21, eave - 10, 1, 10, C.sky3); R(x + 35, eave - 10, 1, 10, C.sky3); R(x + 49, eave - 3, 1, 3, C.sky3);
+  // a roof light propped open on the right slope
+  line(x + 36, eave - 10, x + 47, eave - 13, C.sky5); line(x + 36, eave - 11, x + 47, eave - 14, C.white); R(x + 47, eave - 13, 1, 7, C.sky5);
+  // door, standing a little open
+  R(x + 22, GY - 24, 12, 24, C.sky5); R(x + 23, GY - 23, 10, 23, C.sky2); R(x + 23, GY - 23, 4, 23, C.sky4); R(x + 23, GY - 3, 4, 3, C.soil2);
+  R(x + 27, GY - 23, 1, 23, C.sky5); R(x + 28, GY - 13, 5, 1, C.sky5); R(x + 28, GY - 11, 1, 2, C.ink);
+  R(x + 29, GY - 21, 2, 1, C.white); R(x + 30, GY - 20, 2, 1, C.white); R(x + 31, GY - 19, 1, 1, C.white);
+  // dwarf wall of brick
+  for (let px = x; px < x + w; px++) {
+    if (px >= x + 22 && px < x + 34) continue;
+    R(px, GY - wall, 1, wall, C.pe2); R(px, GY - wall, 1, 1, C.pe1); R(px, GY - 3, 1, 1, C.pe3); R(px, GY - 1, 1, 1, C.pe3);
+    if ((px - x) % 6 === 2) R(px, GY - 5, 1, 2, C.pe3); if ((px - x) % 6 === 5) R(px, GY - 2, 1, 1, C.pe3);
+  }
+  R(x + 21, GY - 1, 14, 1, C.soil2);                             // the step
+}
+
+function daffs(x, n, seed) {    // daffodils in the grass
+  const rnd = seeded(seed);
+  for (let i = 0; i < n; i++) {
+    const px = x + Math.floor(rnd() * 4) + i * 4, h = 2 + Math.floor(rnd() * 2);
+    R(px, GY - h, 1, h, C.leafD); R(px, GY - h - 1, 1, 1, '#f1cd55'); if (rnd() < 0.6) R(px + 1, GY - h - 1, 1, 1, '#f7e08c'); if (rnd() < 0.5) R(px - 1, GY - 1, 1, 1, C.leaf);
+  }
+}
+
+function ground() {
+  R(0, GY, W, H - GY, C.lawn);
+  const rnd = seeded(3);
+  for (let x = 0; x < W; x++) {
+    if (on(x, GY, 0.55)) R(x, GY, 1, 1, C.lawn2);
+    if (rnd() < 0.16) { R(x, GY - 1, 1, 1, C.lawn3); if (rnd() < 0.3) R(x, GY - 2, 1, 1, C.lawn2); }
+    if (on(x, GY + 1, 0.2)) R(x, GY + 1, 1, 1, C.lawn2);
+  }
+}
+
+/* The far trees and hedges: palest, tallest at the edge, gone by the middle. */
+function distance(from, reach, dir, tall) {
+  const rnd = seeded(dir > 0 ? 9 : 21), discs = [];
+  for (let d = -8; d < reach; d += 9) {
+    const k = Math.pow(1 - Math.max(0, d) / reach, 1.4);
+    discs.push([from + dir * d, GY - 3 - tall * 0.55 * k - rnd() * 5 * k, 6 + tall * 0.42 * k + rnd() * 3]);
+  }
+  mass(discs, ['#fbf1e8', '#f1f1ee', '#e4ecef', '#d6e3ec', '#c8d9e6'], GY);
+}
+
+let freeHalf = 220;             // half the width of the longest line of sample advice, in screen pixels
+function measure() {
+  const probe = document.querySelector('#remark span'), now = probe.textContent; let most = 0;
+  for (const s of WEEK) { probe.textContent = '“' + s.line + '”'; most = Math.max(most, probe.getBoundingClientRect().width); }
+  probe.textContent = now; freeHalf = most / 2 + 26;
+}
+
+function moon(cx, cy) {         // a young moon in the afternoon sky: an almanac keeps count of it
+  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
+    if (x * x + y * y > 32) continue;
+    const dx = x - 3, dy = y + 1;
+    if (dx * dx + dy * dy <= 27) continue;
+    R(cx + x, cy + y, 1, 1, x * x + y * y > 22 && x < -1 ? C.sky3 : C.sky2);
+  }
+}
+
+function draw() {
+  const wide = innerWidth >= 1000;
+  SCALE = innerWidth >= 1400 ? 4 : 3;
+  H = wide ? 88 : 78;
+  W = canvas.width = Math.ceil(canvas.clientWidth / SCALE);
+  canvas.height = H; canvas.style.height = H * SCALE + 'px';
+  canvas.parentNode.style.setProperty('--ground', 9 * SCALE + 'px');
+  GY = H - 9;
+  g.clearRect(0, 0, W, H);
+
+  // Nothing taller than a seedling may stand under the line of sample advice, so decide what there is room for.
+  const half = wide ? freeHalf / SCALE : 0;
+  const limL = wide ? W / 2 - half : 1e9, limR = wide ? W / 2 + half : -1e9;
+  const startL = wide ? 42 : 30, startR = W - 62;
+  const has = {}; let usedL = 0, usedR = 0;
+  [['spade', 'R', 8], ['marker', 'L', 9], ['shed', 'L', 36], ['wigwam', 'L', 27], ['coldframe', 'R', 28], ['forcer', 'R', 26], ['butt', 'L', 10]].forEach(([name, side, w]) => {
+    if (side === 'L' ? startL + usedL + w <= Math.min(limL, startR - usedR - 18) : startR - usedR - w >= Math.max(limR, startL + usedL + 18)) { has[name] = true; side === 'L' ? usedL += w : usedR += w; }
+  });
+
+  distance(0, wide ? startL + usedL + 40 : 50, 1, wide ? 46 : 26);
+  distance(W, wide ? 62 + usedR + 40 : 60, -1, wide ? 40 : 24);
+  // a tree in leaf behind the greenhouse
+  const k = wide ? 1 : 0.8, T = (dx, dy, r) => [W + Math.round(dx * k), GY + Math.round(dy * k), Math.round(r * k)];
+  mass([T(-4, -46, 18), T(-28, -50, 13), T(6, -64, 13), T(-14, -66, 11), T(-46, -40, 9)], ['#f3f7e8', '#e4eed1', '#d2e3ba', '#bcd5a2', '#a6c58c'], GY);
+  if (!wide || has.wigwam) moon(wide ? startL + 52 : Math.round(W * 0.42), wide ? GY - 58 : GY - 60);
+  tree(wide ? 20 : 3, wide ? 1 : 0.95);
+  ground();
+
+  daffs(wide ? 3 : 8, wide ? 3 : 2, 4); daffs(wide ? 26 : 14, wide ? 3 : 2, 8);
+  let x = startL;
+  if (has.shed) { shed(x); x += 36; }
+  if (has.butt) { butt(x); x += 10; }
+  if (has.wigwam) { bed(x, 24); wigwam(x + 3); x += 27; }
+  if (has.marker) { marker(x + 2); x += 9; }
+  let y = startR;
+  greenhouse(W - 60);
+  if (has.forcer) { forcer(y - 24); y -= 26; }
+  if (has.coldframe) { coldframe(y - 26); y -= 28; }
+  if (has.spade) { spade(y - 6, true); y -= 8; }
+  if (y - x > 14) row(x + 2, y - 2);
+}
+
+/* ---------- The small pictures in the headline ---------- */
+const CROPS = {
+  bean: { bg: '#fbf3dc', rows: [
+    '..............', '...........DD.', '..........DlG.', '.........GllG.', '........GlglG.', '.......GllgG..', '......GlglG...',
+    '.....GllgG....', '....GlglG.....', '...GllgG......', '..GlglG.......', '..GllG........', '..GGG.........', '..............'],
+    pal: { G: '#5f9460', l: '#b5d792', g: '#86b874', D: '#8a6f4f' } },
+  potato: { bg: '#e2ecd0', rows: [
+    '..............', '....v....v....', '....vv..v.....', '.....v..v.....', '...bbtttbb....', '..bttttttttb..', '.bttettttttb..',
+    '.btttttttetb..', '.bttttttttttb.', '.dttttettttdb.', '..dtttttttdd..', '...ddttttdd...', '.....dddd.....', '..............'],
+    pal: { t: '#e3c08e', b: '#c79f6b', d: '#b0895a', e: '#a17a4e', v: '#b086b8' } },
+  onion: { bg: '#dce8f2', rows: [
+    '......G.......', '......Gl......', '.......G......', '......lG......', '.....oyyo.....', '....oyyyyo....', '...oywyyyod...',
+    '...oywyyyod...', '...oyyyyyod...', '...ooyyyood...', '....oooood....', '.....oood.....', '....r.r.r.....', '..............'],
+    pal: { o: '#d99a4e', y: '#f0c377', w: '#fae3b1', d: '#b97a3a', G: '#5f9460', l: '#a3c58c', r: '#b9a58a' } },
+  radish: { bg: '#fbf3dc', rows: [
+    '..............', '...G.....G....', '..GlG...GlG...', '...GlG.GlG....', '....GlGlG.....', '.....GlG......', '....pPPPp.....',
+    '...pPPPPPp....', '...PwPPPPP....', '...PwPPPPP....', '...pPPPPPp....', '....pPPPp.....', '.....pwp......', '......w.......'],
+    pal: { P: '#e0607c', p: '#ee8ea2', w: '#fbe4e8', G: '#5f9460', l: '#a3c58c' } }
+};
+const FONT = {
+  Y: ['x.x', 'x.x', '.x.', '.x.', '.x.'], O: ['.x.', 'x.x', 'x.x', 'x.x', '.x.'], '1': ['.x', 'xx', '.x', '.x', '.x'],
+  T: ['xxx', '.x.', '.x.', '.x.', '.x.'], R: ['xx.', 'x.x', 'xx.', 'x.x', 'x.x'], P: ['xx.', 'x.x', 'xx.', 'x..', 'x..'],
+  H: ['x.x', 'x.x', 'xxx', 'x.x', 'x.x'], E: ['xxx', 'x..', 'xx.', 'x..', 'xxx'], '7': ['xxx', '..x', '.x.', '.x.', '.x.']
+};
+function drawCrop(cv, key) {
+  const p = pen(cv.getContext('2d')), c = CROPS[key];
+  p.R(0, 0, 14, 14, c.bg); p.sprite(c.rows, 0, 0, c.pal);
+}
+function drawSign(cv, code) {   // a street nameplate on a brick wall
+  const p = pen(cv.getContext('2d'));
+  p.R(0, 0, 14, 14, C.pe3);
+  for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) {
+    if (y % 3 === 2) p.R(x, y, 1, 1, C.pe2);
+    else if ((x + (Math.floor(y / 3) % 2 ? 3 : 0)) % 6 === 5) p.R(x, y, 1, 1, C.pe2);
+  }
+  p.R(1, 3, 12, 9, '#22252e'); p.R(1, 3, 12, 8, C.white); p.R(1, 3, 12, 1, '#eef0ee');
+  let x = 2;
+  for (const ch of code) { p.sprite(FONT[ch], x, 5, { x: '#22252e' }); x += FONT[ch][0].length + 1; }
+}
+function drawOrb(cv, tones) {
+  const n = cv.width, p = pen(cv.getContext('2d')), c = (n - 1) / 2, r = n / 2;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = x - c, dy = y - c; if (dx * dx + dy * dy > r * r - 0.5) continue;
+    const t = Math.max(0, Math.min(0.999, 0.5 + (dx * 0.6 + dy * 0.75) / (r * 1.7))) * (tones.length - 1), b = Math.floor(t);
+    p.R(x, y, 1, 1, on(x, y, t - b) ? tones[b + 1] : tones[b]);
+  }
+}
+
+const WEEK = [
+  { crop: 'bean', name: 'broad beans', code: 'YO1', line: 'YO1 this week: broad beans can go in.' },
+  { crop: 'potato', name: 'seed potatoes', code: 'TR1', line: 'TR1 this week: first early potatoes.' },
+  { crop: 'onion', name: 'onion sets', code: 'PH1', line: 'PH1 this week: onion sets, under fleece.' },
+  { crop: 'radish', name: 'radishes', code: 'E17', line: 'E17 this week: radishes, beside your garlic.' }
+];
+const tCrop = document.getElementById('t-crop'), tSign = document.getElementById('t-sign'), remark = document.querySelector('#remark span');
+
+/* One tile lifts away as the next settles. */
+function swap(cv, paint) {
+  const ghost = cv.cloneNode(); ghost.removeAttribute('id'); ghost.setAttribute('aria-hidden', 'true');
+  ghost.getContext('2d').drawImage(cv, 0, 0); cv.parentNode.appendChild(ghost);
+  paint();
+  ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-9px)' }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).onfinish = () => ghost.remove();
+  cv.animate([{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+}
+function show(i, moving) {
+  const s = WEEK[i];
+  const crop = () => { drawCrop(tCrop, s.crop); tCrop.setAttribute('aria-label', s.name); };
+  const sign = () => { drawSign(tSign, s.code); tSign.setAttribute('aria-label', 'a street sign reading ' + s.code); };
+  const say = () => { remark.textContent = '“' + s.line + '”'; };
+  if (!moving) { crop(); sign(); say(); return; }
+  swap(tSign, sign);
+  setTimeout(() => swap(tCrop, crop), 650);
+  setTimeout(() => { remark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }).onfinish = () => { say(); remark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' }); }; }, 650);
+}
+
+/* ---------- Start ---------- */
+drawOrb(document.getElementById('orb'), ['#fbf5c8', '#dcea9f', '#a9cf86', '#74a86a', '#4f7c57']);
+drawOrb(document.getElementById('orb2'), ['#fdf8d2', '#e3efa6', '#b4d88c', '#7fb573']);
+pen(document.getElementById('sprout').getContext('2d')).sprite(['l...d', 'll.dd', '.lsd.', '..s..', '..s..'], 0, 0, { l: '#74a16b', d: '#4f7c57', s: '#4f7c57' });
+show(0, false);
+measure(); draw();
+addEventListener('resize', () => { measure(); draw(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); draw(); });
+
+if (!CALM) {
+  document.getElementById('tag').animate([{ opacity: 0, transform: 'translateY(8px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 500, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' });
+  let i = 0;
+  setInterval(() => { if (document.hidden) return; i = (i + 1) % WEEK.length; show(i, true); }, 4750);   // about 19 seconds for the four
+}
+
+/* ---------- The waitlist ---------- */
+const form = document.getElementById('join'), email = document.getElementById('email'), after = document.getElementById('after');
+document.getElementById('jump').addEventListener('click', () => email.focus());
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!form.reportValidity()) return;
+  const address = email.value.trim();
+  if (!ENDPOINT) {
+    after.innerHTML = 'Nothing was saved. <mark>[PLACEHOLDER: form endpoint for the waitlist]</mark>';
+    return;
+  }
+  const button = form.querySelector('button'); button.disabled = true;
+  try {
+    const res = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: address }) });
+    if (!res.ok) throw new Error(res.status);
+    form.hidden = true;
+    after.textContent = 'You\'re on the list, ' + address + '. One email, when it\'s out.';
+  } catch (err) {
+    button.disabled = false;
+    after.textContent = 'That didn\'t go through. Try again in a minute.';
+  }
+});
+</script>
+</body>
+</html>

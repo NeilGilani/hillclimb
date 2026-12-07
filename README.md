@@ -44,7 +44,7 @@ prints three numbers, because no single one is complete:
 
 The skill itself sends nothing anywhere.
 
-Two pages built with it are in this repository: `site/index.html` (the skill's own landing page) and `examples/tidewater-quay.html`.
+Pages built with it are in this repository: `site/index.html` (the skill's own landing page) and six more in `site/examples/`, each for a made-up company and each going after a different one of the seven sites.
 
 What it cannot do: photography, footage or 3D renders. If an idea needs them, the agent says what to supply and leaves a marked space. The detector counts stock parts; it does not tell you a page is good.
 

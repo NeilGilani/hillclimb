@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sluice: rate limits per customer plan, in one container</title>
+<meta name="description" content="Sluice is a rate limiter you put in front of your API as one container. Write limits per customer plan in a YAML file; see who is being throttled and why.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0f110f; --grey:#6b6e6b; --grey2:#8b8f8b;
+  --rule:#ededed; --line:#dcdcdc;
+  --accent:#d43d12; --accent-on-dark:#ff7a4f; --tint:#fbe5dc;
+  --panel:#fafafa; --tile:#f4f5f4; --tile-dark:#111311; --dark:#0c0d0c;
+  --sans:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.on-dark :focus-visible,footer :focus-visible{outline-color:#fff}
+.mono{font-family:var(--mono)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+mark{background:var(--tint);color:var(--accent);font:400 12px/1.5 var(--mono);padding:1px 5px}
+.on-dark mark,footer mark{background:#2a140c;color:var(--accent-on-dark)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* the two full-height rules */
+.band{border-top:1px solid var(--rule)}
+.frame{max-width:1280px;margin:0 auto;padding:0 40px;border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+
+/* nav */
+header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.88);border-bottom:1px solid var(--rule)}
+header .frame{height:67px;display:flex;align-items:center;gap:36px}
+.logo{display:flex;align-items:center;gap:10px;font:500 14px/1 var(--mono);letter-spacing:.01em}
+.logo svg{display:block}
+header nav{display:flex;gap:28px;margin-left:8px}
+header nav a{font-size:15px;color:var(--grey)}
+header nav a:hover{color:var(--ink)}
+.image{margin-left:auto;font:400 13px/1 var(--mono);color:var(--grey);display:flex;align-items:center;gap:8px}
+.image i{width:7px;height:7px;background:var(--ink);display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:500;border-radius:0;white-space:nowrap}
+.btn:hover{background:#b9330d;border-color:#b9330d}
+.btn.plain{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.plain:hover{background:var(--tile);border-color:var(--line)}
+.btn.s{height:38px;padding:0 16px;font-size:15px}
+.btn.l{height:48px;padding:0 24px;font-size:16px}
+
+/* first screen */
+.top .frame{padding-top:82px;padding-bottom:77px}
+.small{font-size:14px;line-height:20px;color:var(--grey);margin:0 0 21px}
+.lead{display:grid;grid-template-columns:730px 1fr;align-items:start}
+h1{font:400 60px/1.04 var(--sans);letter-spacing:-.04em;margin:0}
+.hl{display:inline-block;background:var(--accent);color:#fff;padding:0 .16em .05em .12em;margin-left:-.02em}
+.say{font-size:18px;line-height:1.5;color:var(--grey);margin:4px 0 26px}
+.pair{display:flex;gap:12px;flex-wrap:wrap}
+
+.strip .frame{padding:0;display:flex;height:53px}
+.strip .cell{display:flex;align-items:center;gap:10px;padding:0 24px;border-right:1px solid var(--rule);font-size:16px;white-space:nowrap}
+.strip .cell:first-child{padding-left:40px}
+.strip .cell:last-child{border-right:0;margin-left:auto;padding-right:40px}
+.strip .label{color:var(--grey2);font-size:14px}
+.strip .cmd{flex:1;font:400 15px/1 var(--mono);justify-content:space-between}
+.strip .cmd span b{font-weight:400;color:var(--grey2)}
+.copy{border:0;background:none;padding:6px 0;font:400 13px/1 var(--mono);color:var(--grey);border-bottom:1px solid var(--line)}
+.copy:hover{color:var(--ink);border-color:var(--ink)}
+.sq{width:8px;height:8px;background:var(--ink);display:block;flex:none}
+.sq.a{background:var(--accent)}
+
+/* the product */
+.product .frame{padding-top:55px;padding-bottom:76px}
+.app{background:var(--panel);border:1px solid var(--rule);border-radius:18px;display:grid;grid-template-columns:216px 1fr;overflow:hidden}
+.side{padding:22px 14px;border-right:1px solid var(--rule)}
+.side .who{display:flex;align-items:center;gap:8px;padding:0 10px 18px;font:500 13px/1 var(--mono)}
+.side .who span{color:var(--grey2);font-weight:400}
+.side h3{font:400 12px/1 var(--sans);color:var(--grey2);margin:14px 10px 8px}
+.side button,.side a{display:flex;width:100%;align-items:center;justify-content:space-between;height:34px;padding:0 10px;border:1px solid transparent;border-radius:6px;background:none;font-size:14px;text-align:left}
+.side button:hover,.side a:hover{background:#f1f1f1}
+.side [aria-pressed="true"]{background:#fff;border-color:var(--rule);font-weight:500}
+.side .n{font:400 12px/1 var(--mono);color:var(--grey2);font-variant-numeric:tabular-nums}
+.main{padding:24px 28px 28px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.head h2{font:600 20px/1.3 var(--sans);letter-spacing:-.01em;margin:0}
+.head p{font-size:14px;color:var(--grey);margin:4px 0 0}
+.switch{display:flex;border:1px solid var(--line);border-radius:6px;background:#fff;padding:2px;flex:none}
+.switch button{border:0;background:none;height:28px;padding:0 12px;font-size:13px;border-radius:4px;color:var(--grey)}
+.switch [aria-pressed="true"]{background:var(--ink);color:#fff}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid var(--rule);border-radius:6px;margin:20px 0 16px}
+.sum div{padding:12px 16px 13px;border-right:1px solid var(--rule);min-width:0}
+.sum div:last-child{border-right:0}
+.sum dt{font-size:12px;color:var(--grey)}
+.sum dd{margin:2px 0 1px;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum dd.mono{font:500 14px/24px var(--mono)}
+.sum small{font-size:12px;color:var(--grey2);display:block}
+.sheet{background:#fff;border:1px solid var(--rule);border-radius:6px;min-height:342px;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font:500 12px/1 var(--sans);color:var(--grey);text-align:left;height:36px;padding:0 12px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{font-size:13px;height:38px;padding:0 12px;border-bottom:1px solid #f3f3f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:last-child td{border-bottom:0}
+.sheet th:first-child,.sheet td:first-child{padding-left:16px}
+.sheet th:last-child,.sheet td:last-child{padding-right:16px}
+td.num,td .num{font-size:12.5px}
+.r{text-align:right}
+.code429{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:12.5px}
+.over{color:var(--accent)}
+.none{padding:28px 16px;font-size:14px;color:var(--grey)}
+.note{margin:12px 0 0;text-align:right}
+
+/* bars of squares: sixteen to the gate, up to eight past it */
+.bar{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
+.bar i{width:5px;height:11px;background:#e2e3e2;display:block}
+.bar i.f{background:var(--ink)}
+.bar i.x{background:var(--accent)}
+.bar i.g{width:1px;height:17px;background:var(--ink);margin:0 2px}
+.bar.big i{width:9px;height:18px}
+.bar.big i.g{width:1px;height:28px}
+.bar.big{gap:3px}
+
+/* plans and the file */
+.plans .frame{padding-top:76px;padding-bottom:76px}
+h2.t{font:400 46px/1.08 var(--sans);letter-spacing:-.035em;margin:0 0 40px}
+.block{background:var(--dark);color:#fff}
+.cards{display:grid;grid-template-columns:1fr 1fr}
+.card{padding:32px 36px 30px}
+.card + .card{border-left:1px solid #262826}
+.card .name{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;font-weight:500}
+.card .name span{font:400 13px/1 var(--mono);color:var(--accent-on-dark)}
+.card .price{font:400 46px/1 var(--sans);letter-spacing:-.035em;margin:22px 0 22px}
+.card .price small{font-size:15px;letter-spacing:0;color:var(--grey2);margin-left:8px}
+.card dl{margin:0}
+.card dl div{display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:42px;border-top:1px solid #262826;font-size:14px}
+.card dt{color:var(--grey2)}
+.card dd{margin:0;text-align:right}
+.file{display:grid;grid-template-columns:400px 1fr;border-top:1px solid #262826}
+.yaml{margin:0;padding:26px 36px 28px;font:400 13.5px/26px var(--mono);border-right:1px solid #262826;counter-reset:ln}
+.yaml div{white-space:pre}
+.yaml div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:22px;margin-right:18px;color:#4d504d;text-align:right}
+.yaml p{margin:22px 0 0;white-space:normal;line-height:1.5;max-width:300px}
+.yaml .c{color:#7d817d}
+.yaml .k{color:#c9ccc9}
+.yaml input{width:7ch;height:22px;padding:0 4px;margin-left:-4px;background:#1c1e1c;border:0;border-bottom:1px solid var(--accent-on-dark);border-radius:0;color:var(--accent-on-dark);font:500 13.5px/22px var(--mono);-moz-appearance:textfield;appearance:textfield}
+.yaml input::-webkit-outer-spin-button,.yaml input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.now{padding:26px 36px 28px;min-width:0}
+.now h3{font:500 16px/26px var(--sans);margin:0}
+.now p{font-size:14px;color:var(--grey2);margin:2px 0 14px;max-width:560px}
+.now table th{color:var(--grey2);border-color:#262826;padding:0 12px 0 0;height:34px}
+.now table td{border-color:#1d1f1d;padding:0 12px 0 0;height:38px;color:#e8eae8}
+.now table .over{color:var(--accent-on-dark)}
+.now .foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;flex-wrap:wrap}
+.reset{border:1px solid #3a3d3a;background:none;color:#fff;height:32px;padding:0 12px;font-size:13px;border-radius:0}
+.reset:hover{border-color:#fff}
+
+/* four tiles */
+.tiles .frame{padding-top:0;padding-bottom:76px}
+.grid{display:grid;grid-template-columns:613fr 411fr 144fr;gap:16px}
+.tile{padding:30px 32px 32px;display:flex;flex-direction:column;min-height:312px;min-width:0}
+.tile h3{font:400 26px/1.15 var(--sans);letter-spacing:-.025em;margin:0 0 10px}
+.tile p{font-size:16px;line-height:1.5;color:var(--grey);margin:0;max-width:440px}
+.tile .thing{margin-top:auto;padding-top:28px}
+.t1{background:var(--tile);grid-column:1}
+.t2{background:var(--tile-dark);color:#fff;grid-column:2 / 4}
+.t2 p{color:#9a9e9a}
+.t3{background:var(--tile);grid-column:1 / 1}
+.t4{background:var(--tint)}
+.grid.b{grid-template-columns:411fr 613fr;margin-top:16px}
+.grid.a{grid-template-columns:613fr 411fr}
+.grid.a .t2{grid-column:auto}
+.t4 p{color:#6d564d}
+.path{display:block;width:100%;height:auto;overflow:visible}
+.path.narrow{display:none}
+.path text{font:400 11px var(--mono);fill:var(--grey)}
+.path .ink{fill:var(--ink)}
+.status{font:400 13px/1 var(--mono)}
+.status div{display:flex;justify-content:space-between;align-items:center;height:42px;border-top:1px solid #2a2d2a}
+.status div:last-child{border-bottom:1px solid #2a2d2a}
+.status span{color:#8b8f8b}
+.t3 table th{padding:0;height:32px;border-color:var(--line);background:none}
+.t3 table td{padding:0;height:38px;border-color:#e4e5e4;font-size:14px}
+.who4{font-size:14px}
+.who4 .row{display:grid;grid-template-columns:86px 1fr auto;align-items:center;gap:16px;height:58px;border-top:1px solid #efc9ba}
+.who4 .row:last-child{border-bottom:1px solid #efc9ba}
+.who4 .why{font:400 12px/1 var(--mono);color:#6d564d;text-align:right;white-space:nowrap}
+.who4 .why b{display:block;font-weight:500;color:var(--ink);margin-bottom:7px}
+.who4 .none{padding:14px 0;color:#6d564d;border-top:1px solid #efc9ba;border-bottom:1px solid #efc9ba}
+
+/* closing */
+.close .frame{padding-top:76px;padding-bottom:76px;display:grid;grid-template-columns:730px 1fr;align-items:end}
+.close h2{font:400 60px/1.04 var(--sans);letter-spacing:-.04em;margin:0}
+.close .cmdline{display:flex;justify-content:space-between;align-items:center;height:48px;padding:0 16px;border:1px solid var(--line);font:400 15px/1 var(--mono);margin-bottom:12px}
+.close .cmdline b{font-weight:400;color:var(--grey2)}
+footer{background:var(--dark);color:#fff}
+footer .frame{border-color:#1d1f1d;padding-top:36px;padding-bottom:36px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+footer .logo{color:#fff}
+footer p{margin:0;font-size:14px;color:var(--grey2)}
+footer nav{display:flex;gap:24px;font-size:14px;color:#c9ccc9}
+footer nav a:hover{color:#fff}
+
+@media (max-width:1180px){
+  header nav{display:none}
+  .lead,.close .frame{grid-template-columns:1fr}
+  .say{margin-top:24px;max-width:520px}
+  .close .frame{gap:28px}
+  .file{grid-template-columns:1fr}
+  .yaml{border-right:0;border-bottom:1px solid #262826}
+}
+@media (max-width:1279px){
+  .app{grid-template-columns:1fr}
+  .side{border-right:0;border-bottom:1px solid var(--rule);padding:12px;display:flex;gap:6px;overflow-x:auto}
+  .side .who,.side h3{display:none}
+  .side button,.side a{width:auto;gap:8px;flex:none}
+}
+@media (max-width:1100px){
+  .m-hide{display:none}
+  .grid.a,.grid.b{grid-template-columns:1fr}
+  .tile{min-height:0}
+  .strip .frame{flex-direction:column;height:auto}
+  .strip .cell{height:48px;flex:none;border-right:0;border-bottom:1px solid var(--rule);padding:0 40px!important;margin:0!important}
+  .strip .cell:last-child{border-bottom:0}
+  col.c-a{width:23%!important}col.c-b{width:54%!important}
+  col.c-d{width:52%!important}col.c-e{width:17%!important}col.c-c{width:31%!important}
+  .sheet{min-height:0}
+}
+@media (max-width:760px){
+  .frame{padding:0 16px;margin:0 12px}
+  header .frame{height:59px;gap:12px}
+  .image{display:none}
+  header .btn{margin-left:auto}
+  .top .frame{padding-top:44px;padding-bottom:44px}
+  h1{font-size:clamp(28px,8.8vw,40px)}.close h2{font-size:clamp(30px,9.6vw,40px)}
+  .say{font-size:17px}
+  .pair .btn{flex:1}
+  .strip .cell{padding:0 16px!important}
+  .product .frame{padding:28px 0 48px}
+  .app{border-radius:0;border-left:0;border-right:0}
+  .main{padding:18px 16px 20px}
+  .head{flex-direction:column;gap:14px}
+  .sum{grid-template-columns:1fr 1fr}
+  .sum div:nth-child(2){border-right:0}
+  .sum div:nth-child(-n+2){border-bottom:1px solid var(--rule)}
+  th,td{padding:0 10px}
+  .wide{display:none}.path.narrow{display:block;max-width:318px}
+  .sheet th,.sheet td{padding:0 6px!important}
+  .sheet td.num{font-size:11.5px}
+  .sum dd.mono{white-space:normal;overflow-wrap:anywhere;font-size:12.5px;line-height:18px;margin:4px 0}
+  .side a{display:none}
+  .note{text-align:left;padding:0 16px}
+  .plans .frame{padding:48px 0}
+  h2.t{font-size:34px;margin:0 16px 28px}
+  .cards{grid-template-columns:1fr}
+  .card{padding:26px 16px}
+  .card + .card{border-left:0;border-top:1px solid #262826}
+  .yaml,.now{padding:22px 16px}
+  .now table th{white-space:normal;line-height:1.25}
+  .tiles .frame{padding:0 0 48px}
+  .tile{padding:26px 16px}
+  .who4 .row{grid-template-columns:78px 1fr;height:auto;padding:10px 0;row-gap:6px}
+  .who4 .why{grid-column:1 / 3;text-align:left}
+  .who4 .why b{display:inline;margin:0 10px 0 0}
+  .bar.big i{width:6px;height:16px}
+  .close .frame{padding-top:48px;padding-bottom:48px}
+  footer .frame{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="frame">
+    <a class="logo" href="#top" aria-label="Sluice, home">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="#d43d12"/><rect x="6" y="5" width="3" height="20" fill="#fff"/><rect x="21" y="5" width="3" height="20" fill="#fff"/><rect x="9" y="5" width="12" height="9" fill="#fff"/><rect x="11" y="19" width="2" height="2" fill="#fff"/><rect x="15" y="19" width="2" height="2" fill="#fff"/><rect x="19" y="22" width="2" height="2" fill="#fff"/><rect x="13" y="23" width="2" height="2" fill="#fff"/></svg>
+      SLUICE
+    </a>
+    <nav aria-label="Sections">
+      <a href="#log">Throttle log</a>
+      <a href="#limits">Limits file</a>
+      <a href="#plans">Self-host</a>
+      <a href="#plans">Cloud</a>
+      <a href="#how">How it sits</a>
+      <a href="#try">Try it</a>
+    </nav>
+    <span class="image"><i></i>sluice/sluice</span>
+    <a class="btn s" href="#plans">Start on Cloud</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="top">
+    <div class="frame">
+      <p class="small">A rate limiter in one container.</p>
+      <div class="lead">
+        <h1><span class="hl">Rate limits</span> per plan, <br>enforced at the edge.</h1>
+        <div>
+          <p class="say">You write limits per customer plan in a YAML file. Sluice shows who is being throttled, and why.</p>
+          <div class="pair">
+            <a class="btn l" href="#plans">Start on Cloud</a>
+            <a class="btn l plain" href="#try">Self-host free</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="band strip">
+    <div class="frame">
+      <div class="cell label">Try it</div>
+      <div class="cell cmd"><span><b>$ </b>docker run sluice/sluice</span><button class="copy" type="button" data-copy="docker run sluice/sluice">copy</button></div>
+      <div class="cell"><i class="sq"></i>Self-host, free</div>
+      <div class="cell"><i class="sq a"></i>Cloud, $40 a month</div>
+      <div class="cell label">One container</div>
+    </div>
+  </div>
+
+  <section class="band product" id="log" aria-label="The Sluice throttle log, running on simulated traffic">
+    <div class="frame">
+      <div class="app">
+        <div class="side">
+          <div class="who"><i class="sq a"></i>sluice <span>/ api edge</span></div>
+          <h3>Traffic</h3>
+          <button type="button" data-view="requests" aria-pressed="true">Throttled <span class="n" id="n-thr">0</span></button>
+          <button type="button" data-view="customers" aria-pressed="false">Customers <span class="n" id="n-cus">0</span></button>
+          <button type="button" data-view="rules" aria-pressed="false">Rules <span class="n" id="n-rul">3</span></button>
+          <h3>Config</h3>
+          <a href="#limits">limits.yaml <span class="n">edit</span></a>
+        </div>
+        <div class="main">
+          <div class="head">
+            <div>
+              <h2 id="v-title">Throttled requests</h2>
+              <p id="v-desc">Every request Sluice turned away, with the rule that stopped it.</p>
+            </div>
+            <div class="switch" role="group" aria-label="Group the log by">
+              <button type="button" data-view="requests" aria-pressed="true">Requests</button>
+              <button type="button" data-view="customers" aria-pressed="false">Customers</button>
+              <button type="button" data-view="rules" aria-pressed="false">Rules</button>
+            </div>
+          </div>
+          <dl class="sum">
+            <div><dt>Requests a minute</dt><dd class="num" id="s-req">0</dd><small id="s-req-n">&nbsp;</small></div>
+            <div><dt>Throttled a minute</dt><dd class="num" id="s-thr">0</dd><small id="s-thr-n">&nbsp;</small></div>
+            <div><dt>Customers throttled</dt><dd id="s-cus">0</dd><small id="s-cus-n">&nbsp;</small></div>
+            <div><dt>Busiest rule</dt><dd class="mono" id="s-rule">none</dd><small id="s-rule-n">&nbsp;</small></div>
+          </dl>
+          <div class="sheet" aria-live="off">
+            <table id="sheet"></table>
+          </div>
+        </div>
+      </div>
+      <p class="note"><mark>[PLACEHOLDER: this panel runs on simulated traffic and made-up customer ids; replace with a capture of the real screen]</mark></p>
+    </div>
+  </section>
+
+  <section class="band plans" id="plans">
+    <div class="frame">
+      <h2 class="t">Free on your own machines.<br>$40 a month on ours.</h2>
+      <div class="block on-dark">
+        <div class="cards">
+          <div class="card">
+            <div class="name">Self-host <span>sluice/sluice</span></div>
+            <div class="price">$0<small>free</small></div>
+            <dl>
+              <div><dt>Runs on</dt><dd>Your infrastructure</dd></div>
+              <div><dt>Ships as</dt><dd>One container</dd></div>
+              <div><dt>Limits</dt><dd>Per customer plan, in YAML</dd></div>
+              <div><dt>Throttle log</dt><dd>Who, and why</dd></div>
+            </dl>
+          </div>
+          <div class="card">
+            <div class="name">Cloud <span>hosted</span></div>
+            <div class="price">$40<small>a month</small></div>
+            <dl>
+              <div><dt>Runs on</dt><dd>Ours</dd></div>
+              <div><dt>Limits</dt><dd>Per customer plan, in YAML</dd></div>
+              <div><dt>Throttle log</dt><dd>Who, and why</dd></div>
+              <div><dt>Also</dt><dd><mark>[PLACEHOLDER: what Cloud adds, and what $40 covers]</mark></dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="file" id="limits">
+          <div class="yaml" role="group" aria-label="limits.yaml, with three numbers you can change">
+            <div><span class="c"># limits.yaml</span></div>
+            <div><span class="k">plans:</span></div>
+            <div><span class="k">  free:</span></div>
+            <div><span class="k">    per_minute: </span><label class="sr" for="l-free">free plan, requests per minute</label><input id="l-free" data-plan="free" type="number" inputmode="numeric" min="1" max="99999" value="60"></div>
+            <div><span class="k">  pro:</span></div>
+            <div><span class="k">    per_minute: </span><label class="sr" for="l-pro">pro plan, requests per minute</label><input id="l-pro" data-plan="pro" type="number" inputmode="numeric" min="1" max="99999" value="600"></div>
+            <div><span class="k">  scale:</span></div>
+            <div><span class="k">    per_minute: </span><label class="sr" for="l-scale">scale plan, requests per minute</label><input id="l-scale" data-plan="scale" type="number" inputmode="numeric" min="1" max="99999" value="6000"></div>
+            <p><mark>[PLACEHOLDER: key names are illustrative; set to the real limits.yaml schema]</mark></p>
+          </div>
+          <div class="now">
+            <h3>What this file is doing now</h3>
+            <p>Change a number in the file. This table, the log at the top of the page and the tiles below all follow it.</p>
+            <table id="now"></table>
+            <div class="foot">
+              <button class="reset" type="button" id="reset">Put the numbers back</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tiles" id="how">
+    <div class="frame">
+      <div class="grid a">
+        <div class="tile t1">
+          <h3>Stopped before your API does the work.</h3>
+          <p>Sluice is the first thing a request meets. One over the plan's limit is turned back there, and never reaches your servers.</p>
+          <div class="thing">
+            <svg class="path wide" viewBox="0 0 548 104" role="img" aria-label="Diagram: eight requests leave your customers. At the Sluice container, which reads limits.yaml, three are turned back with a 429 and five carry on to your API.">
+              <g fill="none" stroke="#0f110f" stroke-width="1" vector-effect="non-scaling-stroke">
+                <rect x=".5" y="28.5" width="104" height="48"/>
+                <rect x="443.5" y="28.5" width="104" height="48"/>
+                <line x1="105" y1="52.5" x2="218" y2="52.5"/>
+                <line x1="330" y1="52.5" x2="443" y2="52.5"/>
+                <line x1="274.5" y1="77" x2="274.5" y2="90"/>
+              </g>
+              <rect x="218.5" y="28.5" width="112" height="48" fill="#fff" stroke="#d43d12"/>
+              <g fill="#0f110f">
+                <rect x="116" y="48" width="9" height="9"/><rect x="129" y="48" width="9" height="9"/><rect x="142" y="48" width="9" height="9"/><rect x="155" y="48" width="9" height="9"/><rect x="168" y="48" width="9" height="9"/>
+                <rect x="345" y="48" width="9" height="9"/><rect x="364" y="48" width="9" height="9"/><rect x="383" y="48" width="9" height="9"/><rect x="402" y="48" width="9" height="9"/><rect x="421" y="48" width="9" height="9"/>
+              </g>
+              <g fill="#d43d12"><rect x="181" y="48" width="9" height="9"/><rect x="194" y="48" width="9" height="9"/><rect x="207" y="48" width="9" height="9"/></g>
+              <text x="52" y="57" text-anchor="middle" class="ink">customers</text>
+              <text x="274" y="57" text-anchor="middle" class="ink">sluice</text>
+              <text x="495" y="57" text-anchor="middle" class="ink">your API</text>
+              <text x="274" y="102" text-anchor="middle">limits.yaml</text>
+              <text x="200" y="41" text-anchor="middle" fill="#d43d12" style="fill:#d43d12">429</text>
+              <text x="116" y="20">8 arrive</text>
+              <text x="345" y="20">5 pass</text>
+            </svg>
+            <svg class="path narrow" viewBox="0 0 318 104" role="img" aria-label="Diagram: eight requests leave your customers. At the Sluice container, which reads limits.yaml, three are turned back with a 429 and five carry on to your API.">
+              <g fill="none" stroke="#0f110f" stroke-width="1">
+                <rect x=".5" y="28.5" width="72" height="48"/>
+                <rect x="245.5" y="28.5" width="72" height="48"/>
+                <line x1="73" y1="52.5" x2="142" y2="52.5"/>
+                <line x1="200" y1="52.5" x2="245" y2="52.5"/>
+                <line x1="171.5" y1="77" x2="171.5" y2="90"/>
+              </g>
+              <rect x="142.5" y="28.5" width="58" height="48" fill="#fff" stroke="#d43d12"/>
+              <g fill="#0f110f"><rect x="77" y="49.5" width="6" height="6"/><rect x="85" y="49.5" width="6" height="6"/><rect x="93" y="49.5" width="6" height="6"/><rect x="101" y="49.5" width="6" height="6"/><rect x="109" y="49.5" width="6" height="6"/><rect x="204" y="49.5" width="6" height="6"/><rect x="212" y="49.5" width="6" height="6"/><rect x="220" y="49.5" width="6" height="6"/><rect x="228" y="49.5" width="6" height="6"/><rect x="236" y="49.5" width="6" height="6"/></g>
+              <g fill="#d43d12"><rect x="117" y="49.5" width="6" height="6"/><rect x="125" y="49.5" width="6" height="6"/><rect x="133" y="49.5" width="6" height="6"/></g>
+              <text x="36.5" y="56" text-anchor="middle" class="ink">customers</text>
+              <text x="171.5" y="56" text-anchor="middle" class="ink">sluice</text>
+              <text x="281.5" y="56" text-anchor="middle" class="ink">your API</text>
+              <text x="171.5" y="102" text-anchor="middle">limits.yaml</text>
+              <text x="128" y="42" text-anchor="middle" style="fill:#d43d12">429</text>
+              <text x="77" y="20">8 arrive</text>
+              <text x="204" y="20">5 pass</text>
+            </svg>
+          </div>
+        </div>
+        <div class="tile t2 on-dark">
+          <h3>One container, one file.</h3>
+          <p>Nothing else to stand up. Everything Sluice enforces is written in limits.yaml.</p>
+          <div class="thing status">
+            <div><span>image</span>sluice/sluice</div>
+            <div><span>config</span>limits.yaml</div>
+          </div>
+        </div>
+      </div>
+      <div class="grid b">
+        <div class="tile t3">
+          <h3>Limits belong to the plan.</h3>
+          <p>Set a number once per plan. Every customer on that plan gets it.</p>
+          <div class="thing"><table id="plan-t"></table></div>
+        </div>
+        <div class="tile t4">
+          <h3>Who is being throttled, and why.</h3>
+          <p>Sixteen squares fill to the gate. Anything past it was turned away, and the rule that did it is named beside it.</p>
+          <div class="thing who4" id="who4"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band close" id="try">
+    <div class="frame">
+      <h2>Put it in front<br>of your API today.</h2>
+      <div>
+        <div class="cmdline"><span><b>$ </b>docker run sluice/sluice</span><button class="copy" type="button" data-copy="docker run sluice/sluice">copy</button></div>
+        <div class="pair">
+          <a class="btn l" href="#plans">Start on Cloud</a>
+          <a class="btn l plain" href="#limits">Read the limits file</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="frame">
+    <a class="logo" href="#top">
+      <svg width="22" height="22" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="#d43d12"/><rect x="6" y="5" width="3" height="20" fill="#fff"/><rect x="21" y="5" width="3" height="20" fill="#fff"/><rect x="9" y="5" width="12" height="9" fill="#fff"/><rect x="11" y="19" width="2" height="2" fill="#fff"/><rect x="15" y="19" width="2" height="2" fill="#fff"/><rect x="19" y="22" width="2" height="2" fill="#fff"/><rect x="13" y="23" width="2" height="2" fill="#fff"/></svg>
+      SLUICE
+    </a>
+    <p>Rate limits per customer plan, in one container. <mark>[PLACEHOLDER: company name, docs and contact links]</mark></p>
+    <nav aria-label="Footer">
+      <a href="#log">Throttle log</a>
+      <a href="#limits">Limits file</a>
+      <a href="#plans">Pricing</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DEFAULTS = { free: 60, pro: 600, scale: 6000 };
+  const PLANS = Object.keys(DEFAULTS);
+  const limits = { ...DEFAULTS };
+  // Simulated accounts: a plan, a usual rate, how far it swings, and where in the swing it starts.
+  const CUSTOMERS = [
+    ['cus_0142', 'free', 71, .09, .3], ['cus_0388', 'free', 37, .22, 1.9], ['cus_0519', 'free', 57, .17, 4.1],
+    ['cus_0731', 'pro', 498, .12, 2.2], ['cus_0904', 'pro', 668, .07, 5.0], ['cus_1127', 'pro', 264, .25, .9],
+    ['cus_1260', 'scale', 4120, .10, 3.3], ['cus_1433', 'scale', 5740, .08, 1.2],
+  ].map(([id, plan, base, amp, ph]) => ({ id, plan, base, amp, ph, rate: 0, limit: 0, over: 0 }));
+  const ROUTES = ['GET /v1/orders', 'POST /v1/search', 'GET /v1/invoices', 'POST /v1/exports', 'GET /v1/accounts'];
+  let seed = 20261206;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const fmt = (n) => n.toLocaleString('en-US');
+  const clock = (d) => d.toTimeString().slice(0, 8);
+  const rule = (plan) => `plans.${plan}.per_minute`;
+  let tick = 0, view = 'requests', log = [];
+
+  function measure() {
+    for (const c of CUSTOMERS) {
+      c.rate = Math.max(1, Math.round(c.base * (1 + c.amp * Math.sin(tick * .42 + c.ph)) + (rnd() - .5) * c.base * .02));
+      c.limit = limits[c.plan];
+      c.over = Math.max(0, c.rate - c.limit);
+    }
+  }
+  function refuse(when) {
+    const over = CUSTOMERS.filter((c) => c.over > 0);
+    if (!over.length) return;
+    const total = over.reduce((s, c) => s + c.over / c.limit, 0);
+    for (let k = 0, n = 1 + (rnd() < .45); k < n; k++) {
+      let pick = rnd() * total, c = over[0];
+      for (const o of over) { pick -= o.over / o.limit; if (pick <= 0) { c = o; break; } }
+      log.unshift({ t: clock(when), id: c.id, plan: c.plan, route: ROUTES[Math.floor(rnd() * ROUTES.length)], seen: c.rate, limit: c.limit, retry: 60 - when.getSeconds() || 60 });
+    }
+    log.length = Math.min(log.length, 8);
+  }
+  function refill() {
+    log = [];
+    const now = Date.now();
+    for (let i = 8; i >= 0; i--) { tick++; measure(); refuse(new Date(now - i * 1600)); }
+  }
+
+  function bar(c, big) {
+    const filled = Math.min(16, Math.round(c.rate / c.limit * 16)), extra = c.over ? Math.min(8, Math.max(1, Math.round(c.over / c.limit * 16))) : 0;
+    let h = '';
+    for (let i = 0; i < 16; i++) h += i < filled ? '<i class="f"></i>' : '<i></i>';
+    h += '<i class="g"></i>';
+    for (let i = 0; i < 8; i++) h += i < extra ? '<i class="x"></i>' : '<i></i>';
+    return `<span class="bar${big ? ' big' : ''}" role="img" aria-label="${c.rate} requests a minute against a limit of ${c.limit}">${h}</span>`;
+  }
+  const VIEWS = {
+    requests: ['Throttled requests', 'Every request Sluice turned away, with the rule that stopped it.'],
+    customers: ['Customers', 'Each customer against the limit their plan gives them.'],
+    rules: ['Rules', 'The lines of limits.yaml, and how hard each one is working.'],
+  };
+  function sheet() {
+    let h = '';
+    if (view === 'requests') {
+      h = '<colgroup><col class="c-a" style="width:10.5%"><col class="m-hide" style="width:7%"><col class="c-a" style="width:9.5%"><col class="m-hide" style="width:16%"><col class="c-b" style="width:21%"><col class="m-hide" style="width:13.5%"><col class="m-hide" style="width:22.5%"></colgroup>' +
+        '<thead><tr><th>Time</th><th class="m-hide">Status</th><th>Customer</th><th class="m-hide">Request</th><th>Stopped by</th><th class="m-hide r">Seen / limit</th><th class="m-hide r">To the gate, and past it</th></tr></thead><tbody>';
+      if (!log.length) h += '<tr><td colspan="7" class="none" style="white-space:normal">Nothing has been throttled under these limits. Lower a number in limits.yaml and the log fills again.</td></tr>';
+      for (const r of log) h += `<tr><td class="num">${r.t}</td><td class="m-hide"><span class="code429"><i class="sq a"></i>429</span></td><td class="num">${r.id}</td><td class="num m-hide">${r.route}</td><td class="num">${rule(r.plan)}</td><td class="num r m-hide"><span class="over">${fmt(r.seen)}</span> / ${fmt(r.limit)}</td><td class="r m-hide">${bar({ rate: r.seen, limit: r.limit, over: r.seen - r.limit })}</td></tr>`;
+    } else if (view === 'customers') {
+      h = '<colgroup><col style="width:17%"><col class="m-hide" style="width:11%"><col style="width:15%"><col style="width:13%"><col class="m-hide" style="width:15%"><col class="m-hide" style="width:29%"></colgroup>' +
+        '<thead><tr><th>Customer</th><th class="m-hide">Plan</th><th class="r">Requests / min</th><th class="r">Limit</th><th class="r m-hide">Throttled / min</th><th class="m-hide" style="padding-left:40px">Use, to the gate and past it</th></tr></thead><tbody>';
+      for (const c of CUSTOMERS) h += `<tr><td class="num">${c.id}</td><td class="m-hide">${c.plan}</td><td class="num r${c.over ? ' over' : ''}">${fmt(c.rate)}</td><td class="num r">${fmt(c.limit)}</td><td class="num r m-hide">${c.over ? fmt(c.over) : '0'}</td><td class="m-hide" style="padding-left:40px">${bar(c)}</td></tr>`;
+    } else {
+      h = '<colgroup><col class="c-d" style="width:34%"><col class="c-e" style="width:16%"><col class="m-hide" style="width:17%"><col class="m-hide" style="width:15%"><col class="c-c" style="width:18%"></colgroup>' +
+        '<thead><tr><th>Rule</th><th class="r">Limit</th><th class="r m-hide">Customers on plan</th><th class="r m-hide">Over limit</th><th class="r">Throttled</th></tr></thead><tbody>';
+      for (const p of PLANS) { const cs = CUSTOMERS.filter((c) => c.plan === p), ov = cs.filter((c) => c.over), th = cs.reduce((s, c) => s + c.over, 0);
+        h += `<tr><td class="num">${rule(p)}</td><td class="num r">${fmt(limits[p])}</td><td class="num r m-hide">${cs.length}</td><td class="num r m-hide">${ov.length}</td><td class="num r${th ? ' over' : ''}">${fmt(th)}</td></tr>`; }
+    }
+    $('#sheet').innerHTML = h + '</tbody>';
+    $('#v-title').textContent = VIEWS[view][0]; $('#v-desc').textContent = VIEWS[view][1];
+  }
+  function draw() {
+    const req = CUSTOMERS.reduce((s, c) => s + c.rate, 0), thr = CUSTOMERS.reduce((s, c) => s + c.over, 0), over = CUSTOMERS.filter((c) => c.over);
+    const by = PLANS.map((p) => [p, CUSTOMERS.filter((c) => c.plan === p).reduce((s, c) => s + c.over, 0)]).sort((a, b) => b[1] - a[1])[0];
+    $('#s-req').textContent = fmt(req); $('#s-req-n').textContent = `across ${CUSTOMERS.length} customers`;
+    $('#s-thr').textContent = fmt(thr); $('#s-thr-n').textContent = `${(thr / req * 100).toFixed(1)}% of traffic`;
+    $('#s-cus').textContent = `${over.length} of ${CUSTOMERS.length}`; $('#s-cus-n').textContent = over.length ? over.map((c) => c.id.slice(4)).join(', ') : 'nobody over a limit';
+    $('#s-rule').innerHTML = by[1] ? `plans.<wbr>${by[0]}.per_minute` : 'none'; $('#s-rule-n').textContent = by[1] ? `turned away ${fmt(by[1])} a minute` : 'nothing over a limit';
+    $('#n-thr').textContent = fmt(thr); $('#n-cus').textContent = CUSTOMERS.length;
+    sheet();
+    // the dark table beside the file
+    let h = '<thead><tr><th>Plan</th><th class="r">per_minute</th><th class="r m-hide">Customers</th><th class="r">Over limit</th><th class="r">Throttled / min</th></tr></thead><tbody>';
+    for (const p of PLANS) { const cs = CUSTOMERS.filter((c) => c.plan === p), ov = cs.filter((c) => c.over), th = cs.reduce((s, c) => s + c.over, 0);
+      h += `<tr><td>${p}</td><td class="num r">${fmt(limits[p])}</td><td class="num r m-hide">${cs.length}</td><td class="num r">${ov.length}</td><td class="num r${th ? ' over' : ''}">${fmt(th)}</td></tr>`; }
+    $('#now').innerHTML = h + '</tbody>';
+    // the small plan table
+    $('#plan-t').innerHTML = '<thead><tr><th>Plan</th><th class="r">Requests a minute</th></tr></thead><tbody>' + PLANS.map((p) => `<tr><td>${p}</td><td class="num r">${fmt(limits[p])}</td></tr>`).join('') + '</tbody>';
+    // who, and why
+    const top = [...over].sort((a, b) => b.over / b.limit - a.over / a.limit).slice(0, 3);
+    $('#who4').innerHTML = top.length ? top.map((c) => `<div class="row"><span class="num" style="font-size:13px">${c.id}</span>${bar(c, true)}<span class="why"><b>${fmt(c.rate)} / ${fmt(c.limit)}</b>${rule(c.plan)}</span></div>`).join('')
+      : '<div class="none">Nobody is past the gate under these limits.</div>';
+  }
+
+  refill(); draw();
+  if (!still) setInterval(() => { tick++; measure(); refuse(new Date()); draw(); }, 1600);
+
+  $$('[data-view]').forEach((b) => b.addEventListener('click', () => {
+    view = b.dataset.view;
+    $$('[data-view]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.view === view));
+    sheet();
+  }));
+  $$('.yaml input').forEach((i) => i.addEventListener('input', () => {
+    const v = Math.floor(+i.value);
+    if (!(v >= 1)) return;
+    limits[i.dataset.plan] = Math.min(v, 99999);
+    tick -= 9; refill(); draw();
+  }));
+  $('#reset').addEventListener('click', () => {
+    Object.assign(limits, DEFAULTS);
+    $$('.yaml input').forEach((i) => { i.value = DEFAULTS[i.dataset.plan]; });
+    tick -= 9; refill(); draw();
+  });
+  $$('.copy').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'copied'; }
+    catch { b.textContent = 'select and copy'; }
+    setTimeout(() => { b.textContent = 'copy'; }, 1600);
+  }));
+})();
+</script>
+</body>
+</html>

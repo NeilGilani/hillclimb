@@ -1,0 +1,18 @@
+node_modules/
+/data/
+.env
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+# design-model: captured pages, trained adapters and run output stay local.
+# They hold other companies' pages, so only the code and the site list are published.
+design-model/data/
+design-model/adapters/
+design-model/logs/
+design-model/out/
+design-model/conventional/
+
+# working files: earlier attempts and test runs of the skill
+/skill/

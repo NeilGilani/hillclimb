@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumen — notes for people who think in outlines</title>
+  <meta name="description" content="Lumen is a fast, offline-first outliner. Free plan with unlimited notes, sync across devices, markdown export.">
+
+  <!-- This is the whole integration. data-hc marks the text hillclimb may rewrite. -->
+  <script src="/hc.js" data-site="hc_demo"></script>
+
+  <style>
+    :root { --ink: #16181d; --muted: #5d6470; --bg: #fbfaf7; --card: #ffffff; --line: #e6e3dc; --accent: #2f5d50; }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink: #eceae4; --muted: #a2a8b3; --bg: #121413; --card: #1a1d1c; --line: #2a2f2d; --accent: #7fc4ae; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 Georgia, 'Iowan Old Style', serif; }
+    header, main, footer { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding-top: 22px; font-family: system-ui, sans-serif; }
+    .logo { font-weight: 700; letter-spacing: .02em; }
+    nav a { color: var(--muted); text-decoration: none; margin-left: 18px; font-size: 14px; }
+    .hero { padding: 84px 0 56px; }
+    h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.08; margin: 0 0 18px; letter-spacing: -.02em; text-wrap: balance; }
+    .sub { font-size: 20px; color: var(--muted); max-width: 34em; margin: 0 0 30px; }
+    .cta { display: inline-block; font: 600 16px system-ui, sans-serif; color: var(--bg); background: var(--accent); border: 0; border-radius: 10px; padding: 14px 22px; cursor: pointer; }
+    .fine { font: 13px system-ui, sans-serif; color: var(--muted); margin-top: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; padding-bottom: 64px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+    .card h3 { font: 600 16px system-ui, sans-serif; margin: 0 0 6px; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    footer { border-top: 1px solid var(--line); padding-top: 18px; padding-bottom: 40px; font: 13px system-ui, sans-serif; color: var(--muted); }
+    #thanks { display: none; font: 15px system-ui, sans-serif; color: var(--accent); margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">Lumen</div>
+    <nav><a href="#features">Features</a><a href="#pricing">Pricing</a></nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1 data-hc="hero-headline">Notes that keep up with how you think</h1>
+      <p class="sub" data-hc="hero-sub">Lumen is an outliner that works offline, syncs everywhere, and never gets in the way of a thought.</p>
+      <button class="cta" data-goal="signup" data-hc="hero-cta">Start writing free</button>
+      <div class="fine">Free plan, unlimited notes. No card needed.</div>
+      <div id="thanks">You're in. (This is a demo: that click was counted as a conversion.)</div>
+    </section>
+
+    <section class="grid" id="features">
+      <div class="card"><h3>Offline first</h3><p>Every note lives on your device. Sync happens when there is a connection, not before you can type.</p></div>
+      <div class="card"><h3>Outlines all the way down</h3><p>Fold, zoom, and rearrange. A thought can become a document without leaving the page.</p></div>
+      <div class="card"><h3>Yours to take</h3><p>Export everything to markdown at any time. No lock-in.</p></div>
+    </section>
+  </main>
+
+  <footer>Demo page for hillclimb. The headline, subhead and button above are rewritten and tested live.</footer>
+
+  <script>
+    document.querySelector('[data-goal=signup]').addEventListener('click', function () {
+      document.getElementById('thanks').style.display = 'block';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidewater: payroll for restaurants</title>
+<meta name="description" content="Tidewater splits the tip pool, prices every shift and files the payroll taxes when a restaurant closes out the night.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Hanken+Grotesk:wght@400;500&family=Pixelify+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wine: #4b1524; --deep: #34101a; --mid: #6d2333; --lite: #9a4253;
+    --cream: #f6ecdd; --paper: #f1e6d4; --tile: #e6d7c1; --ink: #3a1019; --amber: #ffb84d;
+    --sans: "Hanken Grotesk", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace; --pixel: "Pixelify Sans", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--wine); color: var(--cream); font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ul, table { margin: 0; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+  canvas { display: block; width: 100%; image-rendering: pixelated; }
+
+  /* nav */
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+  .logo { display: flex; align-items: center; gap: 10px; font: 500 26px/1 var(--pixel); letter-spacing: 0.01em; }
+  .logo canvas { width: 24px; height: 24px; }
+  .links { display: flex; align-items: center; gap: 30px; font-size: 15px; color: rgb(246 236 221 / 0.82); }
+  .links a:hover { color: var(--cream); }
+  .btn { display: inline-block; background: var(--cream); color: var(--ink); font: 500 15px/1 var(--sans); padding: 13px 18px; border: 0; cursor: pointer; }
+  .btn:hover { background: #fff; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 72px; padding-top: 40px; position: relative; z-index: 1; }
+  h1 { font: 500 84px/0.94 var(--pixel); letter-spacing: -0.01em; text-shadow: 4px 4px 0 var(--deep); max-width: 720px; }
+  .lede { font-size: 19px; line-height: 1.45; color: rgb(246 236 221 / 0.88); max-width: 560px; margin-top: 26px; }
+  .try { margin-top: 30px; width: min(100%, 470px); font-family: var(--mono); }
+  .tabs { display: flex; }
+  .tabs button { font: 400 13px/1 var(--mono); color: rgb(246 236 221 / 0.7); background: none; border: 0; padding: 11px 16px; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--deep); color: var(--cream); }
+  .field { display: flex; align-items: center; background: var(--deep); padding: 0 18px; height: 54px; }
+  .field span { color: var(--amber); font-size: 20px; }
+  .field input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--cream); font: 500 20px/1 var(--mono); padding: 0 10px; }
+  .field label { font-size: 13px; color: rgb(246 236 221 / 0.62); white-space: nowrap; }
+  .field:focus-within { outline: 2px solid var(--amber); outline-offset: 0; }
+  .hint { font: 400 14px/1.4 var(--sans); color: rgb(246 236 221 / 0.72); margin-top: 14px; }
+
+  /* the slip */
+  .slip-shadow { filter: drop-shadow(8px 8px 0 var(--deep)); align-self: start; margin-top: 6px; }
+  .slip { background: var(--cream); color: var(--ink); font: 400 13px/1.55 var(--mono); padding: 22px 22px 34px;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), 95% 100%, 90% calc(100% - 10px), 85% 100%, 80% calc(100% - 10px), 75% 100%, 70% calc(100% - 10px), 65% 100%, 60% calc(100% - 10px), 55% 100%, 50% calc(100% - 10px), 45% 100%, 40% calc(100% - 10px), 35% 100%, 30% calc(100% - 10px), 25% 100%, 20% calc(100% - 10px), 15% 100%, 10% calc(100% - 10px), 5% 100%, 0 calc(100% - 10px)); }
+  .slip h2 { font: 500 24px/1 var(--pixel); text-align: center; }
+  .slip .when { text-align: center; margin-top: 6px; }
+  .slip hr { border: 0; border-top: 1px dashed var(--ink); margin: 14px 0; opacity: 0.6; }
+  .slip ul { list-style: none; padding: 0; }
+  .slip li, .slip .tot { display: flex; align-items: baseline; gap: 6px; }
+  .slip li i { flex: 1; border-bottom: 1px dotted rgb(58 16 25 / 0.45); transform: translateY(-3px); }
+  .slip li small { font-size: 11px; opacity: 0.7; }
+  .slip .tot { justify-content: space-between; font-weight: 500; font-size: 15px; }
+  .slip .work { margin-top: 12px; font-size: 11.5px; line-height: 1.5; opacity: 0.8; }
+
+  .scene { margin-top: -30px; position: relative; }
+  .edge { margin-top: -1px; }
+
+  /* paper */
+  .paper { background: var(--paper); color: var(--ink); padding: 84px 0 96px; }
+  .paper h2 { font: 500 46px/1 var(--pixel); max-width: 640px; }
+  .tiles { display: grid; grid-template-columns: 7fr 5fr; gap: 16px; margin-top: 44px; }
+  .tile { background: var(--tile); padding: 28px; }
+  .tile.tall { grid-row: span 2; display: flex; flex-direction: column; }
+  .tile canvas { width: 60px; height: 60px; margin-bottom: 20px; }
+  .tile h3 { font: 500 21px/1.2 var(--sans); letter-spacing: -0.01em; }
+  .tile p { font-size: 15px; line-height: 1.5; color: rgb(58 16 25 / 0.8); margin-top: 8px; max-width: 46ch; }
+  table { width: 100%; border-collapse: collapse; font: 400 13px/1 var(--mono); margin-top: auto; }
+  .tall p { margin-bottom: 36px; }
+  th, td { text-align: right; padding: 11px 0; border-bottom: 1px solid rgb(58 16 25 / 0.16); font-weight: 400; }
+  th { color: rgb(58 16 25 / 0.62); }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  tfoot td { border-bottom: 0; font-weight: 500; padding-top: 14px; }
+  .filings { list-style: none; padding: 0; margin-top: 18px; font: 400 13px/1 var(--mono); }
+  .filings li { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid rgb(58 16 25 / 0.16); }
+
+  /* close */
+  .close { padding: 72px 0 0; }
+  #tail { margin-top: 8px; }
+  .close h2 { font: 500 56px/0.96 var(--pixel); text-shadow: 3px 3px 0 var(--deep); max-width: 760px; }
+  .close p { font-size: 18px; color: rgb(246 236 221 / 0.86); margin-top: 18px; max-width: 520px; }
+  .close form { display: flex; margin-top: 28px; width: min(100%, 520px); }
+  .close input { flex: 1; min-width: 0; background: var(--deep); border: 0; outline: none; color: var(--cream); font: 400 15px/1 var(--mono); padding: 0 16px; height: 48px; border-radius: 0; }
+  .close input::placeholder { color: rgb(246 236 221 / 0.5); }
+  .close input:focus { outline: 2px solid var(--amber); }
+  .close .btn { height: 48px; padding: 0 20px; }
+  .close [role=status] { font: 400 13px/1.4 var(--mono); margin-top: 12px; min-height: 18px; color: var(--amber); }
+  footer { background: var(--wine); display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; padding: 22px 0 28px; font-size: 13.5px; color: rgb(246 236 221 / 0.66); }
+
+  @media (max-width: 900px) {
+    .wrap { padding: 0 20px; }
+    .links a:not(.btn) { display: none; }
+    .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 20px; }
+    h1 { font-size: 54px; text-shadow: 3px 3px 0 var(--deep); }
+    .lede { font-size: 17px; }
+    .field label { display: none; }
+    .slip-shadow { max-width: 360px; }
+    .scene { margin-top: 12px; }
+    th + th, td + td { padding-left: 12px; }
+    .paper { padding: 56px 0 64px; }
+    .paper h2 { font-size: 34px; }
+    .tiles { grid-template-columns: 1fr; }
+    .tile { padding: 22px; }
+    .close h2 { font-size: 40px; }
+    .hide-s { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="nav" aria-label="Main">
+    <a class="logo" href="#"><canvas id="mark" width="12" height="12" aria-hidden="true"></canvas>tidewater</a>
+    <div class="links">
+      <a href="#does">Product</a>
+      <a href="#does">Pricing</a>
+      <a href="#does">For accountants</a>
+      <a href="#book">Sign in</a>
+      <a class="btn" href="#book">Book a close-out</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Payroll, done before the chairs go up.</h1>
+      <p class="lede">Tidewater splits the tip pool, prices every shift and files the taxes when you close out the night.</p>
+      <div class="try">
+        <div class="tabs" role="group" aria-label="How the pool is split">
+          <button type="button" data-rule="points" aria-pressed="true">hours × points</button>
+          <button type="button" data-rule="hours" aria-pressed="false">hours only</button>
+        </div>
+        <div class="field">
+          <span aria-hidden="true">$</span>
+          <input id="pool" type="text" inputmode="numeric" value="1,840" autocomplete="off" aria-label="Tonight's tip pool in dollars">
+          <label for="pool">tonight's tip pool</label>
+        </div>
+        <p class="hint">Type your own number. The slip is the split.</p>
+      </div>
+    </div>
+
+    <div class="slip-shadow">
+      <div class="slip" aria-live="polite">
+        <h2>tidewater</h2>
+        <p class="when">Close-out · Fri 11:42 PM</p>
+        <hr>
+        <ul id="rows"></ul>
+        <hr>
+        <p class="tot"><span>Tip pool</span><span id="total"></span></p>
+        <p class="work" id="work"></p>
+      </div>
+    </div>
+  </header>
+</div>
+
+<div class="scene"><canvas id="scene" role="img" aria-label="Pixel drawing of a quayside restaurant after closing, chairs up on the tables, one person at the till, lights reflected in the water."></canvas></div>
+<canvas class="edge" id="edge1" aria-hidden="true"></canvas>
+
+<section class="paper" id="does">
+  <div class="wrap">
+    <h2>The rest of payroll, the same way.</h2>
+    <div class="tiles">
+      <div class="tile tall">
+        <canvas data-icon="clock" width="12" height="12" aria-hidden="true"></canvas>
+        <h3>Every shift is paid at the rate for that shift.</h3>
+        <p>A host on Saturday morning who serves on Saturday night has two rates in one week. Overtime is worked out on the weighted average of both.</p>
+        <table>
+          <thead><tr><th>Shift</th><th class="hide-s">Worked as</th><th>Hours</th><th>Wages</th><th>Tips</th></tr></thead>
+          <tbody>
+            <tr><td>Fri dinner</td><td class="hide-s">Server</td><td>6.5</td><td>$58.50</td><td id="stub-tips"></td></tr>
+            <tr><td>Sat brunch</td><td class="hide-s">Host</td><td>4.0</td><td>$72.00</td><td>$24.00</td></tr>
+            <tr><td>Sat dinner</td><td class="hide-s">Server</td><td>6.0</td><td>$54.00</td><td>$261.12</td></tr>
+          </tbody>
+          <tfoot><tr><td>Maya R., before tax</td><td class="hide-s"></td><td>16.5</td><td colspan="2" id="stub-total"></td></tr></tfoot>
+        </table>
+      </div>
+      <div class="tile">
+        <canvas data-icon="bars" width="12" height="12" aria-hidden="true"></canvas>
+        <h3>Tip credit is checked each week.</h3>
+        <p>If tips leave someone short of minimum wage, the difference is added to their pay and shown on the stub.</p>
+      </div>
+      <div class="tile">
+        <canvas data-icon="filed" width="12" height="12" aria-hidden="true"></canvas>
+        <h3>The returns go in on the due date.</h3>
+        <ul class="filings">
+          <li><span>Federal deposit</span><span>every Wed</span></li>
+          <li><span>Form 941</span><span>Jan 31</span></li>
+          <li><span>State withholding</span><span>Jan 15</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<canvas class="edge" id="edge2" aria-hidden="true"></canvas>
+<section class="close" id="book">
+  <div class="wrap">
+    <h2>Bring last Friday's numbers.</h2>
+    <p>In thirty minutes we run your real close-out with you: your tip-out rules, your staff, your hours.</p>
+    <form id="ask">
+      <input type="email" required placeholder="you@yourrestaurant.com" aria-label="Your email">
+      <button class="btn" type="submit">Book a close-out</button>
+    </form>
+    <p role="status" id="note"></p>
+  </div>
+  <canvas id="tail" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <footer>
+      <span>Tidewater, payroll for restaurants</span>
+      <span>Names and figures here are examples. The calculator runs in your browser and sends nothing.</span>
+    </footer>
+  </div>
+</section>
+
+<script>
+(() => {
+  const C = { wine: '#4b1524', deep: '#34101a', far: '#3e1220', hill: '#571a2b', mid: '#6d2333', lite: '#9a4253', cream: '#f6ecdd', paper: '#f1e6d4', amber: '#ffb84d', glass: '#c07a35', glow: '#8a3a2c', ink: '#3a1019' };
+  const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rand = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+  function sprite(ctx, rows, x, y, pal) {
+    rows.forEach((row, j) => [...row].forEach((ch, i) => { if (pal[ch]) { ctx.fillStyle = pal[ch]; ctx.fillRect(x + i, y + j, 1, 1); } }));
+  }
+
+  // ---- small icons, 12 x 12 ----
+  const ICONS = {
+    mark: ['............', '..cc....cc..', '.c..c..c..c.', 'c....cc....c', '............', '..aa....aa..', '.a..a..a..a.', 'a....aa....a', '............', '..cc....cc..', '.c..c..c..c.', 'c....cc....c'],
+    bars: ['............', '.........aa.', '.........ww.', '.....aa..ww.', '.....ww..ww.', '.aa..ww..ww.', '.ww..ww..ww.', '.ww..ww..ww.', '.ww..ww..ww.', '.ww..ww..ww.', 'wwwwwwwwwwww', '............'],
+    clock: ['...wwwwww...', '..w......w..', '.w....w...w.', 'w.....w....w', 'w.....w....w', 'w.....waaa.w', 'w..........w', 'w..........w', '.w........w.', '..w......w..', '...wwwwww...', '............'],
+    filed: ['.wwwwwww....', '.w.....ww...', '.w.....w.w..', '.w.....wwww.', '.w........w.', '.w......a.w.', '.w.....a..w.', '.w.a..a...w.', '.w..aa....w.', '.w........w.', '.wwwwwwwwww.', '............'],
+  };
+  sprite(document.getElementById('mark').getContext('2d'), ICONS.mark, 0, 0, { c: C.cream, a: C.amber });
+  document.querySelectorAll('canvas[data-icon]').forEach((c) => sprite(c.getContext('2d'), ICONS[c.dataset.icon], 0, 0, { w: C.ink, a: '#c2571f' }));
+
+  // ---- dithered edges between the two page colours ----
+  function edge(id, colour, flip) {
+    const c = document.getElementById(id), rows = 14, scale = innerWidth < 700 ? 3 : 4;
+    c.width = Math.ceil(c.clientWidth / scale); c.height = rows; c.style.height = rows * scale + 'px';
+    const g = c.getContext('2d'); g.fillStyle = colour;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < c.width; x++) {
+      const t = (y + 0.5) / rows, on = BAYER[y % 4][x % 4] / 16 < (flip ? 1 - t : t);
+      if (on) g.fillRect(x, y, 1, 1);
+    }
+  }
+
+  // ---- the quay ----
+  const FONT = { T: ['###', '.#.', '.#.', '.#.', '.#.'], I: ['#', '#', '#', '#', '#'], D: ['##.', '#.#', '#.#', '#.#', '##.'], E: ['###', '#..', '##.', '#..', '###'], W: ['#.#.#', '#.#.#', '#.#.#', '#.#.#', '.#.#.'], A: ['.#.', '#.#', '###', '#.#', '#.#'], R: ['##.', '#.#', '##.', '#.#', '#.#'] };
+  function word(g, text, x, y, colour) {
+    g.fillStyle = colour;
+    for (const ch of text) { const m = FONT[ch]; m.forEach((row, j) => [...row].forEach((p, i) => p === '#' && g.fillRect(x + i, y + j, 1, 1))); x += m[0].length + 1; }
+    return x;
+  }
+  function glow(g, cx, cy, r, colour) {
+    g.fillStyle = colour;
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+      const d = Math.hypot(x, y) / r; if (d >= 1) continue;
+      if (BAYER[(cy + y) & 3][(cx + x) & 3] / 16 < (1 - d) * 0.75) g.fillRect(cx + x, cy + y, 1, 1);
+    }
+  }
+  const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+
+  function drawLand(g, W, G, bx, tick) {
+    // neighbours
+    const lit = rand(7);
+    for (const [x, w, h] of [[bx - 96, 34, 20], [bx - 58, 26, 31], [bx + 76, 26, 44], [bx + 106, 40, 24], [bx + 150, 22, 34], [bx - 150, 44, 16], [bx + 190, 52, 18]]) {
+      R(g, x, G - h, w, h, C.far); R(g, x, G - h, w, 1, C.hill);
+      for (let wy = G - h + 4; wy < G - 5; wy += 6) for (let wx = x + 3; wx < x + w - 3; wx += 5) R(g, wx, wy, 2, 3, lit() < 0.16 ? C.glass : C.deep);
+    }
+    // the restaurant
+    R(g, bx, G - 31, 66, 31, C.deep);
+    R(g, bx - 2, G - 33, 70, 2, C.mid); R(g, bx - 2, G - 33, 70, 1, C.lite);
+    R(g, bx + 52, G - 39, 6, 6, C.deep); R(g, bx + 51, G - 40, 8, 1, C.mid);
+    R(g, bx + 13, G - 30, 40, 9, C.wine); word(g, 'TIDEWATER', bx + 15, G - 28, C.cream);
+    for (let i = 0; i < 43; i++) { const c = i % 6 < 3 ? C.cream : C.lite; R(g, bx + 3 + i, G - 20, 1, 3, c); if (i % 3 !== 2) R(g, bx + 3 + i, G - 17, 1, 1, c); }
+    // window: lit room, chairs up on the tables, someone at the till
+    const wx = bx + 5, wy = G - 15;
+    R(g, wx, wy, 38, 11, C.glass); R(g, wx, wy, 38, 2, '#d99445');
+    for (const tx of [wx + 2, wx + 14]) {
+      R(g, tx, G - 8, 9, 1, C.deep); R(g, tx + 4, G - 7, 1, 3, C.deep);
+      for (const cx of [tx + 1, tx + 5]) { R(g, cx, G - 9, 3, 1, C.deep); R(g, cx, G - 12, 1, 3, C.deep); R(g, cx + 2, G - 12, 1, 3, C.deep); }
+    }
+    R(g, wx + 28, G - 13, 2, 2, C.deep); R(g, wx + 27, G - 11, 4, 7, C.deep);            // person
+    R(g, wx + 32, G - 9, 5, 5, C.deep); R(g, wx + 33, G - 8, 2, 1, C.cream);              // till
+    R(g, wx + 35, G - 10 - (tick % 4), 1, 1 + (tick % 4), C.cream);                       // the slip printing
+    R(g, wx + 12, wy, 1, 11, C.deep); R(g, wx + 25, wy, 1, 11, C.deep); R(g, wx - 1, G - 4, 40, 1, C.lite);
+    // door, lamp, step
+    R(g, bx + 47, G - 18, 13, 18, C.wine); R(g, bx + 48, G - 17, 11, 17, C.mid); R(g, bx + 50, G - 15, 7, 7, C.glass); R(g, bx + 50, G - 6, 1, 2, C.cream);
+    glow(g, bx + 63, G - 19, 6, C.glow); R(g, bx + 62, G - 20, 2, 2, C.amber);
+    R(g, bx + 46, G - 1, 15, 1, C.lite);
+    // street lamps and bollards
+    for (const lx of [bx - 30, bx + 132]) { R(g, lx, G - 17, 1, 17, C.deep); R(g, lx, G - 17, 4, 1, C.deep); glow(g, lx + 4, G - 15, 7, C.glow); R(g, lx + 3, G - 16, 2, 2, C.amber); }
+    for (let x = (bx % 22) - 22; x < W; x += 22) R(g, x, G - 2, 2, 2, C.deep);
+  }
+
+  const canvas = document.getElementById('scene'), g = canvas.getContext('2d');
+  const land = document.createElement('canvas'), lg = land.getContext('2d');
+  let W, H = 92, G = 68, scale, bx, stars;
+  function size() {
+    scale = innerWidth < 700 ? 3 : 4;
+    W = Math.ceil(canvas.clientWidth / scale); canvas.width = land.width = W; canvas.height = land.height = H; canvas.style.height = H * scale + 'px';
+    bx = Math.round(W * (innerWidth < 900 ? 0.5 : 0.4)) - 33;
+    const r = rand(11); stars = Array.from({ length: Math.round(W / 9) }, () => [Math.floor(r() * W), 10 + Math.floor(r() * 34), Math.floor(r() * 9)]);
+    edge('edge1', C.paper, false); edge('edge2', C.wine, false);
+    document.getElementById('edge2').style.background = C.paper;
+  }
+  function frame(tick) {
+    g.clearRect(0, 0, W, H);
+    // sky: stars, a moon, a band of dither toward the horizon
+    for (const [x, y, p] of stars) if ((tick + p) % 9) R(g, x, y, 1, 1, p < 2 ? C.cream : C.lite);
+    const mx = Math.round(W * 0.7), my = 14;
+    for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (x * x + y * y <= 36 && (x - 3) * (x - 3) + (y + 2) * (y + 2) > 30) R(g, mx + x, my + y, 1, 1, C.cream);
+    g.fillStyle = C.hill;
+    for (let y = 34; y < G; y++) for (let x = 0; x < W; x++) if (BAYER[y & 3][x & 3] / 16 < ((y - 34) / (G - 34)) * 0.8) g.fillRect(x, y, 1, 1);
+    for (let x = 0; x < W; x++) { const h = Math.round(9 + 5 * Math.sin(x / 31) + 3 * Math.sin(x / 9 + 1)); R(g, x, G - h, 1, h, C.hill); }
+    lg.clearRect(0, 0, W, H); drawLand(lg, W, G, bx, tick);
+    g.drawImage(land, 0, 0);
+    R(g, 0, G, W, 1, C.lite); R(g, 0, G + 1, W, 2, C.deep);
+    // water: dither, the lights mirrored in broken lines, ripples
+    g.fillStyle = C.deep;
+    for (let y = G + 3; y < H; y++) for (let x = 0; x < W; x++) if (BAYER[y & 3][x & 3] < 6) g.fillRect(x, y, 1, 1);
+    for (let r = 0; r < H - G - 3; r++) {
+      if (r % 3 === 2) continue;
+      const wob = Math.round(Math.sin(r * 0.9 + tick * 0.6) * (1 + r / 8));
+      g.globalAlpha = Math.max(0.12, 0.6 - r * 0.028);
+      g.drawImage(land, 0, G - 2 - Math.round(r * 1.5), W, 1, wob, G + 3 + r, W, 1);
+    }
+    g.globalAlpha = 1;
+    for (const lx of [bx - 27, bx + 62, bx + 135]) for (let r = 0; r < H - G - 5; r++) {
+      if ((r + tick) % 3 === 0) continue;
+      const wob = Math.round(Math.sin(r * 1.3 + tick * 0.7) * (0.6 + r / 9));
+      R(g, lx + wob, G + 4 + r, r < 6 ? 2 : 1, 1, r < 9 ? C.amber : C.glass);
+    }
+    const rp = rand(3);
+    for (let i = 0; i < W / 14; i++) { const x = Math.floor(rp() * W), y = G + 5 + Math.floor(rp() * (H - G - 7)), w = 3 + Math.floor(rp() * 8); R(g, (x + (tick >> 1)) % W, y, w, 1, C.mid); }
+    // a boat on its mooring
+    const bob = tick % 6 < 3 ? 0 : 1, ox = bx - 84, oy = G + 6 + bob;
+    R(g, ox + 9, oy - 13, 1, 12, C.deep); R(g, ox + 10, oy - 12, 5, 1, C.cream); R(g, ox + 10, oy - 11, 3, 1, C.cream);
+    R(g, ox, oy - 1, 22, 1, C.cream); R(g, ox + 1, oy, 20, 2, C.deep); R(g, ox + 3, oy + 2, 16, 1, C.deep); R(g, ox + 12, oy - 4, 6, 3, C.deep); R(g, ox + 14, oy - 3, 2, 1, C.glass);
+  }
+  const tail = document.getElementById('tail'), tg = tail.getContext('2d');
+  function water(tick) {
+    const s = innerWidth < 700 ? 3 : 4, w = Math.ceil(tail.clientWidth / s), h = 34;
+    if (tail.width !== w) { tail.width = w; tail.height = h; tail.style.height = h * s + 'px'; }
+    tg.clearRect(0, 0, w, h);
+    for (let x = 0; x < w; x++) { const hh = Math.round(4 + 3 * Math.sin(x / 27 + 2) + 2 * Math.sin(x / 8)); R(tg, x, 12 - hh, 1, hh, C.hill); }
+    R(tg, 0, 12, w, 1, C.mid);
+    tg.fillStyle = C.deep;
+    for (let y = 13; y < h; y++) for (let x = 0; x < w; x++) if (BAYER[y & 3][x & 3] < 4 + (y - 13) / 2.4) tg.fillRect(x, y, 1, 1);
+    const rp = rand(5);
+    for (let i = 0; i < w / 10; i++) { const x = Math.floor(rp() * w), y = 15 + Math.floor(rp() * (h - 17)), len = 3 + Math.floor(rp() * 9); R(tg, (x + (tick >> 1)) % w, y, len, 1, C.mid); }
+    const ox = Math.round(w * 0.72), oy = 19 + (tick % 6 < 3 ? 0 : 1);
+    R(tg, ox + 9, oy - 13, 1, 12, C.deep); R(tg, ox + 10, oy - 12, 5, 1, C.cream); R(tg, ox + 10, oy - 11, 3, 1, C.cream);
+    R(tg, ox, oy - 1, 22, 1, C.cream); R(tg, ox + 1, oy, 20, 2, C.deep); R(tg, ox + 3, oy + 2, 16, 1, C.deep); R(tg, ox + 12, oy - 4, 6, 3, C.deep); R(tg, ox + 14, oy - 3, 2, 1, C.amber);
+    for (let r = 0; r < 9; r++) if ((r + tick) % 3) R(tg, ox + 14 + Math.round(Math.sin(r + tick * 0.7)), oy + 4 + r, 1, 1, C.glass);
+  }
+  let tick = 0;
+  size(); frame(0); water(0);
+  addEventListener('resize', () => { size(); frame(tick); water(tick); });
+  if (!still) setInterval(() => { frame(++tick); water(tick); }, 420);
+  document.fonts && document.fonts.ready.then(() => frame(tick));
+
+  // ---- the split ----
+  const people = [['Maya R.', 'server', 6.5, 10], ['Jonah T.', 'server', 6, 10], ['Priya S.', 'bar', 7, 8], ['Luis M.', 'busser', 5.5, 4], ['Ana C.', 'host', 5, 3]];
+  const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pool = document.getElementById('pool');
+  let rule = 'points';
+  function split() {
+    const amount = Number(pool.value.replace(/[^\d]/g, '')) || 0;
+    const weight = (p) => (rule === 'points' ? p[2] * p[3] : p[2]);
+    const total = people.reduce((s, p) => s + weight(p), 0);
+    const shares = people.map((p) => (amount * weight(p)) / total);
+    document.getElementById('rows').innerHTML = people.map((p, i) => `<li><span>${p[0]} <small>${p[1]}</small></span><i></i><span>${money(shares[i])}</span></li>`).join('');
+    document.getElementById('total').textContent = money(amount);
+    const m = people[0], pct = ((weight(m) / total) * 100).toFixed(1);
+    document.getElementById('work').textContent = rule === 'points'
+      ? `Maya: ${m[2]} h × ${m[3]} points = ${weight(m)} of ${total}, so ${pct}% of the pool.`
+      : `Maya: ${m[2]} of ${total} hours, so ${pct}% of the pool.`;
+    document.getElementById('stub-tips').textContent = money(shares[0]);
+    document.getElementById('stub-total').textContent = money(58.5 + 72 + 54 + shares[0] + 24 + 261.12);
+  }
+  pool.addEventListener('input', () => { const d = pool.value.replace(/[^\d]/g, '').slice(0, 6); pool.value = d ? Number(d).toLocaleString('en-US') : ''; split(); });
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    rule = b.dataset.rule; document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b)); split();
+  }));
+  document.getElementById('ask').addEventListener('submit', (e) => { e.preventDefault(); document.getElementById('note').textContent = 'This example page is not connected to a calendar, so nothing was sent.'; });
+  split();
+})();
+</script>
+</body>
+</html>

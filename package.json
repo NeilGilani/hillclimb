@@ -1,0 +1,37 @@
+{
+  "name": "hillclimb",
+  "version": "0.1.0",
+  "description": "Open-source, self-hosted AI website optimization: AI writes copy variants, a bandit tests them on live traffic, losers are retired and new challengers are written from what worked.",
+  "license": "MIT",
+  "author": "Neil Gilani",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NeilGilani/hillclimb.git"
+  },
+  "homepage": "https://github.com/NeilGilani/hillclimb",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "hillclimb": "src/server.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/",
+    "simulate": "node scripts/simulate.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "*"
+  },
+  "keywords": [
+    "ab-testing",
+    "experimentation",
+    "multi-armed-bandit",
+    "thompson-sampling",
+    "conversion-optimization",
+    "llm",
+    "self-hosted"
+  ]
+}

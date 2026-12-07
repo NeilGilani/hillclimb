@@ -27,6 +27,20 @@ python3 skills/startup-site-design/scripts/slop.py page.html https://example.com
 
 The scripts need Python, the `playwright` package and Chrome or Chromium.
 
+### Counting installs
+
+```bash
+./scripts/installs.sh
+```
+
+prints three numbers, because no single one is complete:
+
+- installs through the `skills` CLI, from its public count at [skills.sh/NeilGilani/hillclimb](https://skills.sh/NeilGilani/hillclimb/startup-site-design). It misses anyone who has turned the CLI's telemetry off, and the skill is listed only after its first counted install.
+- presses of the Copy button on the landing page, kept by `site/_worker.js` in a Cloudflare KV store and readable at [/api/stats](https://startup-site-design.pages.dev/api/stats). It stores counts only: no cookies, no IP addresses.
+- GitHub clones and views for the last 14 days, which only the repository owner can read.
+
+The skill itself sends nothing anywhere.
+
 Two pages built with it are in this repository: `site/index.html` (the skill's own landing page) and `examples/tidewater-quay.html`.
 
 What it cannot do: photography, footage or 3D renders. If an idea needs them, the agent says what to supply and leaves a marked space. The detector counts stock parts; it does not tell you a page is good.

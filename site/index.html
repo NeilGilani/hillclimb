@@ -294,7 +294,7 @@ index.html: 4 of 51 stock parts present
 </main>
 <footer>
   <div class="wrap">
-    <p><span><code>startup-site-design</code> is one part of hillclimb, an open-source project.</span> <span>MIT licence. Free.</span> <a href="https://github.com/NeilGilani/hillclimb">Source on GitHub</a></p>
+    <p><span><code>startup-site-design</code> is one part of hillclimb, an open-source project.</span> <span>MIT licence. Free.</span> <a href="https://github.com/NeilGilani/hillclimb">Source on GitHub</a> <span>This page counts presses of Copy and nothing else.</span></p>
   </div>
 </footer>
 
@@ -619,6 +619,11 @@ index.html: 4 of 51 stock parts present
         document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } ta.remove();
       }
       copy.textContent = ok ? 'Copied' : 'Select it';
+      if (ok && location.protocol.startsWith('http')) { // count the press: a number only, nothing about the visitor
+        let first = false;
+        try { first = !localStorage.getItem('ssd-copied'); localStorage.setItem('ssd-copied', '1'); } catch (e3) { /* storage blocked: count the press, not the person */ }
+        fetch('/api/copied', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: state.agent, first }), keepalive: true }).catch(() => {});
+      }
       status.textContent = ok ? 'Command copied.' : 'Could not copy. Select the command and copy it by hand.';
       if (!ok) { const r = document.createRange(); r.selectNodeContents(b.querySelector('[data-cmd]')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
       clearTimeout(copy._t); copy._t = setTimeout(() => { copy.textContent = 'Copy'; status.textContent = ''; }, 1800);

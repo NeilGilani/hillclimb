@@ -1,0 +1,10 @@
+# Cloudflare Pages settings for the landing page in site/.
+# Deploy with: wrangler pages deploy
+name = "startup-site-design"
+pages_build_output_dir = "site"
+compatibility_date = "2026-11-01"
+
+# Holds the Copy-button counts read by site/_worker.js.
+[[kv_namespaces]]
+binding = "COUNTS"
+id = "100b82850e3d49bebac52c7029d60a87"
